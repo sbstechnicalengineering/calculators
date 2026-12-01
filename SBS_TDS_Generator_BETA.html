@@ -1,5 +1,14 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.21.0 (V_D14) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.22.0 (V_D15) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D15 changelog — Compare results-table column widths:
+     #1  COMPARE RESULTS-TABLE COLUMNS. .compare-diff-table gains table-layout:fixed
+         with explicit column widths (label 24% / Part A 38% / Part B 38%, matched via
+         th:nth-child/td:nth-child since the label <th> is empty) and overflow-wrap:
+         break-word on td, so long values wrap instead of stretching Part A wider than
+         Part B. Input panels were already equalized in D14 (#8); this covers the
+         output diff table. CSS-only change — no JS touched.
+     node unavailable on this machine (no node --check / unit tests this build, per
+     user); BROWSER smoke-test still required before production. -->
 <!-- V_D14 changelog — punch-list batch (see D14_PUNCH_LIST):
      NOTE ON LINEAGE: the file delivered as "V_D13" still carried this header at
      1.20.0 (V_D12) with no D13 changelog block — i.e. D13 was a rename of D12 with
@@ -1430,7 +1439,10 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 .field-group select.cmp-mirrored{background-color:#fff7ed;border-color:var(--orange);color:var(--gray-700);}
 .compare-result{background:var(--white);border-radius:10px;
   box-shadow:0 1px 4px rgba(0,0,0,0.07);overflow:hidden;margin-top:20px;}
-.compare-diff-table{width:100%;border-collapse:collapse;}
+.compare-diff-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+.compare-diff-table th:nth-child(1),.compare-diff-table td:nth-child(1){width:24%;}
+.compare-diff-table th:nth-child(2),.compare-diff-table td:nth-child(2),
+.compare-diff-table th:nth-child(3),.compare-diff-table td:nth-child(3){width:38%;}
 .cmp-partno{margin-top:6px;font-weight:400;text-transform:none;letter-spacing:0;}
 .cmp-partno-lbl{font-size:10px;font-weight:700;letter-spacing:0.4px;opacity:0.85;}
 .cmp-partno-sbs{font-size:12px;margin-bottom:4px;}
@@ -1443,7 +1455,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;
   text-transform:uppercase;letter-spacing:0.4px;text-align:left;}
 .compare-diff-table td{padding:7px 14px;font-size:12.5px;
-  border-bottom:1px solid var(--gray-100);vertical-align:top;}
+  border-bottom:1px solid var(--gray-100);vertical-align:top;overflow-wrap:break-word;}
 .compare-diff-table tr:nth-child(even) td{background:var(--gray-50);}
 .diff-highlight td{background:#fff8e6 !important;font-weight:600;}
 /* v107: part-drawing thumbnails in the compare table */
