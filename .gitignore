@@ -1,0 +1,25 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*~
+.vscode/
+.idea/
+
+# Node / test scratch (jsdom unit tests, extracted JS)
+node_modules/
+*.log
+/tmp/
+*.tmp
+
+# Extracted inline JS during the build/verify workflow
+extracted_*.js
+
+# Local data exports — keep large binary workbooks/PDFs out of git unless intended
+# (comment these out if you DO want them versioned)
+*.xlsx
+*.xls
+*.csv
+*.pdf
+
+# Build artifacts
+/dist/
