@@ -1,5 +1,29 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.22.0 (V_D15) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.23.0 (V_D16) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D16 changelog — Thread gender (External/Internal) condition filtering:
+     #1  LIVE BUG FIX. Sheet 4 (4_THREAD_DATA) was gender-split for
+         THREAD_INCH_B1_1 and THREAD_METRIC_ISO724 (External/Internal rows per
+         Prop_Name, ConditionFieldKey=thread_gender) in an earlier sheet edit,
+         but THREAD_MAP never read conditions and no consumer filtered by them —
+         every one of the 229 StandardIDs on these two ThreadDataKeys was
+         showing BOTH rows stacked (TDS/Compare) or silently last-wins
+         Internal-only (Standard Data Sheet). Fixed by:
+         (a) STANDARD_MAP now captures threadGender from Sheet 1's new
+             ThreadGender column (default 'External' when blank);
+         (b) THREAD_MAP's build loop now stores conditions: extractConditions(row)
+             on each row (previously omitted — only Sheets 5-9 had this);
+         (c) all three consumers of THREAD_MAP[...]._rows — buildUniversalSections
+             (TDS), collectCompareData (Compare Parts), generateSDS (Standard
+             Data Sheet) — now filter through the existing filterConditional()
+             helper with thread_gender injected from sm.threadGender before
+             use. No new evaluator logic. Every other ThreadDataKey (UNJ, pipe
+             threads) has no ConditionFieldKey set, so extractConditions()
+             returns [] and those rows are unaffected (backward compatible).
+     Sheet 1 ThreadGender populated for the 61 nut StandardIDs on these two
+     keys (63 rows incl. 2 duplicate-ID rows); all bolt/screw/stud/etc.
+     StandardIDs left blank (= External default).
+     node unavailable on this machine (no node --check / unit tests this
+     build, per user); BROWSER smoke-test still required before production. -->
 <!-- V_D15 changelog — Compare results-table column widths:
      #1  COMPARE RESULTS-TABLE COLUMNS. .compare-diff-table gains table-layout:fixed
          with explicit column widths (label 24% / Part A 38% / Part B 38%, matched via
@@ -3004,6 +3028,7 @@ function buildIndexes() {
       id,
       name:         row['StandardName']     || row['standardName'] || id,
       threadKey:    row['ThreadDataKey']    || '',
+      threadGender: (row['ThreadGender'] || '').trim() || 'External',   // V_D16
       uom:          row['MeasurementSystem']|| row['uom'] || '',
       standardUrl:  row['StandardURL']      || row['standardUrl'] || '',
       keywords:     row['Search Keywords']  || row['keywords'] || '',
@@ -3079,7 +3104,7 @@ function buildIndexes() {
     const layout  = (row['Layout']  || '').trim();   // blank = append at end
     const tip     = (row['ThreadTooltipOverride'] || '').trim() ||
                     (row['AttributeTooltip']      || '').trim();
-    entry._rows.push({ name, val: unit ? `${val} ${unit}` : val, tip, layout, propKey, _insp: extractInsp(row), _rawVal: val, _unit: unit });
+    entry._rows.push({ name, val: unit ? `${val} ${unit}` : val, tip, layout, propKey, conditions: extractConditions(row), _insp: extractInsp(row), _rawVal: val, _unit: unit });   // V_D16: conditions added for gender filtering
     if (propKey) entry[propKey] = val;               // raw value, no unit — calc-safe
   }
   // Layout-order each block's rows (blank Layout sorts last, then insertion
@@ -6027,14 +6052,19 @@ function buildUniversalSections(stdId, sm, vals) {
   // 1. THREAD DATA — renders only when the standard's threadKey resolves (data-driven)
   const threadKey = `${sm.threadKey}|${sz}|${tpi}`;
   const t = THREAD_MAP[threadKey] || {};
-  _collectInsp('thread', t._rows, vals, sm);
-  if ((t._rows || []).length) {
+  // V_D16: gender-gate Sheet-4 rows (External/Internal) via the same
+  // conditions mechanism Sheets 5-9 already use; sm.threadGender defaults to
+  // 'External' and rows with no ConditionFieldKey (every other ThreadDataKey)
+  // always pass.
+  const threadRows = filterConditional(t._rows, { ...vals, thread_gender: sm.threadGender || 'External' });
+  _collectInsp('thread', threadRows, vals, sm);
+  if (threadRows.length) {
     // v118: generic Layout-ordered EAV render. Labels come straight from
     // Prop_Name (sheet owner may rename freely); tooltips prefer the per-row
     // override, then the per-row attribute tip, then the 4b map (matched by
     // PropKey first, Prop_Name second for legacy 4b entries).
     let rows = '';
-    for (const r of t._rows) {
+    for (const r of threadRows) {
       const tip4b = THREAD_TOOLTIP_MAP[r.propKey] || THREAD_TOOLTIP_MAP[r.name] || '';
       const tip   = r.tip || tip4b;
       let valHtml = r.val;
@@ -6936,8 +6966,10 @@ function collectCompareData(stdId, vals) {
   if (sm.threadKey && sz) {                        // v118: empty second token OK (metric coarse)
     const tk = `${sm.threadKey}|${sz}|${tpi}`;
     const t = THREAD_MAP[tk];
-    if (t && (t._rows || []).length) {
-      for (const r of t._rows) {
+    // V_D16: gender-gate (see buildUniversalSections for details)
+    const tThreadRows = filterConditional(t && t._rows, { thread_gender: sm.threadGender || 'External' });
+    if (tThreadRows.length) {
+      for (const r of tThreadRows) {
         if (r.val != null && String(r.val).trim() !== '') {
           const tip4b = THREAD_TOOLTIP_MAP[r.propKey] || THREAD_TOOLTIP_MAP[r.name] || '';
           out.thread.push({ name: r.name, value: String(r.val), tip: r.tip || tip4b || '' });
@@ -7443,10 +7475,14 @@ function generateSDS() {
     // wide name→value record (units included). Tooltips carried per attr.
     const tk = sm.threadKey || '';
     const src = tk ? Object.keys(THREAD_MAP).filter(k => k.startsWith(tk + '|')) : [];
+    // V_D16: gender-gate (see buildUniversalSections for details) — otherwise
+    // this last-wins flat map would silently show the Internal row's value
+    // for a bolt standard (or vice versa) with no visible sign of a conflict.
+    const sdsThreadVals = { thread_gender: sm.threadGender || 'External' };
     MAP = {};
     src.forEach(k => {
       const e = THREAD_MAP[k]; const rec = { __tips: {} };
-      (e._rows || []).forEach(r => {
+      filterConditional(e._rows, sdsThreadVals).forEach(r => {
         rec[r.name] = r.val;
         const tip = r.tip || THREAD_TOOLTIP_MAP[r.propKey] || THREAD_TOOLTIP_MAP[r.name] || '';
         if (tip) rec.__tips[r.name] = tip;
