@@ -1,5 +1,47 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.23.0 (V_D16) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.24.0 (V_D18) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D18 changelog — unescaped option/optgroup HTML attributes:
+     #1  LIVE BUG FIX. buildOptionsHtml() and buildCascadeOptionsHtml() built
+         <option value="${item}">${item}</option> (and <optgroup label="...">)
+         by directly interpolating sheet-sourced text with no HTML escaping.
+         An item containing a straight double quote — e.g. BOLT_METRIC_DEFAULT's
+         patch option 'Thread Sealant (Pipe Sealant / "Dope")' — closed the
+         value="..." attribute early, truncating that option's value to
+         'Thread Sealant (Pipe Sealant / ' (the visible label text was
+         unaffected, since quotes are not special in an HTML text node).
+         Fixed by adding a shared escHtml() helper (same escaping tipBtn()
+         already used for tooltips: & " < >) and wrapping every
+         interpolated item/label in both functions — the option/optgroup
+         value and visible text, and the ||GROUP|| optgroup label — so a
+         quote (or &, <, >) in sheet text can no longer break rendering.
+         Reported by user screenshot: BOLT_METRIC_DEFAULT's patch field showed
+         'Pre-Applied Adhesive Threadlocker (IFI-525)' and 'Liquid
+         Threadlocker (Applied at Assembly)' merged into one dropdown option;
+         that part was a separate Sheet 3 data bug (a stray '|' instead of ','
+         in row 49's Options, fixed directly in the sheet) — the "Dope"
+         quote-truncation was a second, pre-existing bug found while
+         verifying that fix, confirmed NOT present in the inch-series row 17
+         (which happens to use curly quotes "Dope" there, sidestepping it).
+     node unavailable on this machine (no node --check / unit tests this
+     build); page load + no new console errors + manual option-list/cascade
+     smoke-test confirmed live in the browser preview before shipping. -->
+<!-- V_D17 changelog — deriveMechStd() metric-stainless routing fix:
+     #1  LIVE BUG FIX. deriveMechStd(gradeNorm, material) checked the generic
+         inch-stainless catch (ml.includes('stainless') || g.includes('A2') ||
+         g.includes('A4') || ...) before the metric-specific ISO_3506_1 check
+         further down. A2-70 and A4-80 are genuine ISO 3506-1 metric grade
+         designations, but the substring tests g.includes('A2')/g.includes('A4')
+         matched them first and misrouted both to ASTM_F593. A4-80 happened to
+         still resolve mechanical data because metric-sized
+         ASTM_F593|grade:A4-80|size:M... rows already existed in
+         6_MECHANICAL_PROPS (an earlier undocumented workaround); A2-70 had no
+         such rows and was a dead end — zero mechanical properties rendered.
+         Fixed by reordering: the ISO_3506_1 check (A4-80 / A2-70 / "ISO 3506")
+         and the ISO_898_1 metric check now run FIRST, before the generic
+         inch-stainless catch. No change to ASTM_F593/SAE_J429/brass/aluminum
+         logic or to any other grade's routing.
+     node unavailable on this machine (no node --check / unit tests this
+     build, per user); BROWSER smoke-test still required before production. -->
 <!-- V_D16 changelog — Thread gender (External/Internal) condition filtering:
      #1  LIVE BUG FIX. Sheet 4 (4_THREAD_DATA) was gender-split for
          THREAD_INCH_B1_1 and THREAD_METRIC_ISO724 (External/Internal rows per
@@ -3499,6 +3541,14 @@ function getFirstRealOption(optsStr) {
   return items.find(s => s && !s.match(/^\|\|.+\|\|$/)) || '';
 }
 
+// Escapes a value for safe use inside an HTML attribute or text node.
+// Sheet-sourced option/label text can contain straight quotes (e.g. a "Dope"
+// callout) which would otherwise close the attribute early and truncate the
+// rendered option.
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
 // ── Option builder: handles ||LABEL|| group markers ───────────
 function buildOptionsHtml(optsStr) {
   if (!optsStr) return '';
@@ -3511,10 +3561,10 @@ function buildOptionsHtml(optsStr) {
       const gm = item.match(/^\|\|(.+)\|\|$/);
       if (gm) {
         if (inGroup) out += '</optgroup>';
-        out += `<optgroup label="── ${gm[1]} ──────────────────">`;
+        out += `<optgroup label="── ${escHtml(gm[1])} ──────────────────">`;
         inGroup = true;
       } else {
-        out += `<option value="${item}">${item}</option>`;
+        out += `<option value="${escHtml(item)}">${escHtml(item)}</option>`;
       }
     });
     if (inGroup) out += '</optgroup>';
@@ -3523,7 +3573,7 @@ function buildOptionsHtml(optsStr) {
   // Pipe-separated flat list
   return optsStr.split('|').map(o => o.trim())
     .filter(Boolean)
-    .map(o => `<option value="${o}">${o}</option>`)
+    .map(o => `<option value="${escHtml(o)}">${escHtml(o)}</option>`)
     .join('');
 }
 
@@ -3552,10 +3602,10 @@ function buildCascadeOptionsHtml(items) {
     const gm = item.match(/^\|\|(.+)\|\|$/);
     if (gm) {
       if (inGroup) out += '</optgroup>';
-      out += `<optgroup label="── ${gm[1]} ──────────────────">`;
+      out += `<optgroup label="── ${escHtml(gm[1])} ──────────────────">`;
       inGroup = true;
     } else {
-      out += `<option value="${item}">${item}</option>`;
+      out += `<option value="${escHtml(item)}">${escHtml(item)}</option>`;
     }
   });
   if (inGroup) out += '</optgroup>';
@@ -6368,20 +6418,24 @@ function deriveMechStd(gradeNorm, material) {
   // gradeNorm has already had the standards prefix stripped by normalizeGradeKey()
   const g  = gradeNorm.toUpperCase();
   const ml = (material || '').toLowerCase();
-  // Stainless — check material first so A2/A4 grade labels still route correctly
-  if (ml.includes('stainless') || g.includes('A2') || g.includes('A4') ||
-      g.includes('F593') || g.includes('ISO 3506') || g.includes('GROUP'))
+  // v117 fix: metric stainless (ISO 3506-1) checked BEFORE the generic inch-stainless
+  // catch below — A2-70/A4-80 are ISO 3506-1 grade designations, not ASTM F593. The old
+  // order let "g.includes('A2')"/"'A4'" match these metric grades first and misroute them
+  // to ASTM_F593, which has no metric-sized rows for A2-70 (a dead lookup).
+  if (g.includes('A4-80') || g.includes('A2-70') || g.includes('ISO 3506'))
+    return 'ISO_3506_1';
+  // Metric non-stainless (ISO 898-1)
+  if (g.includes('8.8') || g.includes('10.9') || g.includes('12.9') ||
+      g.includes('ISO 898') || g === '4.6' || g === '4.8' || g === '5.8')
+    return 'ISO_898_1';
+  // Inch stainless (ASTM F593) — generic material-based catch, now safe since the
+  // metric A2-70/A4-80 grades are routed above before this runs
+  if (ml.includes('stainless') || g.includes('F593') || g.includes('GROUP'))
     return 'ASTM_F593';
   // SAE J429 grade tokens after stripping
   if (g.includes('GRADE 2') || g.includes('GRADE 5') || g.includes('GRADE 8') ||
       g.includes('A307') || g.includes('A354') || g.includes('A449'))
     return 'SAE_J429';
-  // Metric
-  if (g.includes('8.8') || g.includes('10.9') || g.includes('12.9') ||
-      g.includes('ISO 898') || g === '4.6' || g === '4.8' || g === '5.8')
-    return 'ISO_898_1';
-  if (g.includes('ISO 3506') || g.includes('A4-80') || g.includes('A2-70'))
-    return 'ISO_3506_1';
   if (ml === 'brass' || ml === 'aluminum') return null;
   return 'SAE_J429';  // default for carbon/alloy steel
 }
