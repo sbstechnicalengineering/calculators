@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.25.0 (V_D19) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.25.1 (V_D20) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D20 changelog — show live version number in UI:
+     #1  FEATURE. Added a single LIVE_VERSION constant (kept in sync with this
+         header comment at each build) and used it to replace the hardcoded
+         "Live Data v1.0" string that appeared in three places — the header
+         badge, the beta-disclaimer popup, and the browser tab title — with
+         "Live Version X.Y.Z" so a user can tell at a glance whether a new
+         build has been pushed. Requested by user (2025-12-09). -->
 <!-- V_D19 changelog — parseNumericLoose() hyphenated compound-fraction fix:
      #1  LIVE BUG FIX. parseNumericLoose() only recognized a SPACE between a
          whole number and its fraction ("1 1/2"). Every compound thread size
@@ -1011,7 +1018,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SBS Fastener TDS Generator — Live Data v1.0</title>
+<title>SBS Fastener TDS Generator — Live Version 1.25.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1719,6 +1726,12 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
         </svg>
         Beta Version — Under Construction
       </div>
+      <div class="beta-pill" id="betaModalVersionPill" style="margin-top:6px;">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="12" r="10"/>
+        </svg>
+        Live Version 1.25.1
+      </div>
     </div>
 
     <div class="beta-modal-body">
@@ -1778,7 +1791,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   <div style="flex:1;">
     <div class="header-title">
       Fastener Technical Data Sheet (TDS) &amp; Inspection Plan (IP) Generator
-      <span class="header-badge">Live Data v1.0</span>
+      <span class="header-badge" id="liveVersionBadge">Live Version 1.25.1</span>
     </div>
   </div>
   <div class="header-actions">
@@ -2341,6 +2354,23 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 
 <script>
 'use strict';
+
+// ════════════════════════════════════════════════════════════════
+//  LIVE VERSION — keep in sync with the header comment at each build
+// ════════════════════════════════════════════════════════════════
+const LIVE_VERSION = '1.25.1';
+
+document.title = `SBS Fastener TDS Generator — Live Version ${LIVE_VERSION}`;
+(function stampLiveVersion() {
+  const badge = document.getElementById('liveVersionBadge');
+  if (badge) badge.textContent = `Live Version ${LIVE_VERSION}`;
+  const pill = document.getElementById('betaModalVersionPill');
+  if (pill) {
+    const svg = pill.querySelector('svg');
+    pill.textContent = `Live Version ${LIVE_VERSION}`;
+    if (svg) pill.prepend(svg);
+  }
+})();
 
 // ════════════════════════════════════════════════════════════════
 //  CONFIGURATION — Google Sheets CSV URLs
