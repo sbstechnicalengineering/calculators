@@ -1696,6 +1696,116 @@ header {
     transition: none !important;
   }
 }
+/* welcome notice, shown each time the tool opens */
+#welcome {
+  width: min(660px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgba(5, 18, 32, 0.4);
+}
+#welcome[open] {
+  display: flex;
+  flex-direction: column;
+}
+#welcome::backdrop {
+  background: rgba(16, 28, 42, 0.62);
+}
+#welcome header {
+  position: static;
+  height: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 28px;
+  background: #0e3150;
+  color: #fff;
+  border-bottom: 5px solid var(--acc);
+}
+#welcome header div {
+  flex: 1;
+}
+#welcome h2 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.1;
+}
+#welcome header p {
+  margin: 3px 0 0;
+  color: #c9d5e1;
+}
+#welcome svg {
+  flex: none;
+  width: 52px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+#welcome svg circle:first-child {
+  fill: var(--acc);
+  stroke: none;
+}
+#welcome header b {
+  padding: 4px 16px;
+  border-radius: 99px;
+  background: var(--acc);
+  color: #14202c;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+#welcome .wbody {
+  padding: 22px 28px 4px;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 1.6;
+}
+#welcome .wbody p {
+  margin: 0 0 14px;
+}
+#welcome form {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 28px 22px;
+}
+#welcome form .btn {
+  padding: 0 34px;
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #14202c;
+}
+@media (max-width: 560px), (max-height: 560px) {
+  #welcome header {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  #welcome h2 {
+    font-size: 21px;
+  }
+  #welcome header p {
+    font-size: 13px;
+  }
+  #welcome svg {
+    width: 38px;
+  }
+  #welcome header b {
+    padding: 3px 10px;
+    font-size: 11px;
+  }
+  #welcome .wbody {
+    padding: 14px 16px 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  #welcome form {
+    padding: 6px 16px 14px;
+  }
+}
 @media print {
   :root {
     color-scheme: light;
@@ -1783,6 +1893,9 @@ header {
  <div class="modes" id="modes" role="tablist" aria-label="Tool sections"><button role="tab" aria-controls="panel" data-mode="find">Find the tool</button><button role="tab" aria-controls="panel" data-mode="tool">I have a tool</button><button role="tab" aria-controls="panel" data-mode="compare">Compare<b class="cnt" id="cmpn" hidden></b></button><button role="tab" aria-controls="panel" data-mode="guide">Guide</button></div>
  <section class="card" id="panel" role="tabpanel"></section>
 </div></main>
+<dialog id="welcome" aria-labelledby="welcomeT"><header><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24"/><circle cx="24" cy="24" r="11.5"/><path d="M24 18v7M24 29.4v.2"/></svg><div><h2 id="welcomeT">Specialty Bolt and Screw</h2><p>Drive and Socket Size Selector</p></div><b>BETA</b></header>
+<div class="wbody"><p>This tool is currently in <strong>beta</strong>. The drive sizes, tool matches, dimensions and 3D models are directional and educational only. They should not be used as a final engineering, manufacturing or sourcing decision without checking the controlling drawing or supplier documentation.</p><p>We encourage you to use the tool, explore which driver, key or wrench fits each fastener, and share your feedback. If you notice a size, value or model that seems off, or have a suggestion to improve the tool, we want to hear from you. Your input helps us make this resource more useful for the entire SBS community.</p><p>Thank you for being an early user of this tool. We appreciate your support and look forward to continuing to improve it.</p></div>
+<form method="dialog"><button class="btn" autofocus>Got it</button></form></dialog>
 <div id="toast" role="status"></div><div id="print"></div>
 <template id="guideT"><div><h3>Verify Against Engineering Drawings</h3><p>Always confirm drive size specifications match the controlling engineering drawing. Manufacturing drawings take precedence over estimates or tool references. Check for any design-specific requirements such as custom tool sizes or drive type restrictions.</p><h3>Account for Manufacturing Variations</h3><p>Drive size can vary significantly by fastener manufacturer, recess depth, head diameter, strength class, and surface coating. Identical fastener part numbers from different suppliers may require different hex key or socket sizes. Always source test samples before committing to production assembly procedures.</p><h3>Standardize Tool Inventory</h3><p>Before finalizing fastener selections, review your available tooling inventory. Standardizing on drive types and sizes that match existing tools reduces assembly errors, improves field serviceability, and minimizes training requirements. If a line uses powered or robotic screwdriving, check the Automation Fit rating in this tool's Drive/Socket Profile before locking in a drive type: it flags which drives engage reliably without an operator holding alignment by hand. Communicate standardization decisions with suppliers and manufacturing teams.</p><h3>Consider Environmental Factors</h3><p>Account for operating conditions that may affect drive integrity. Corrosive environments may require coatings that alter recess dimensions. High-vibration or high-torque applications call for a drive with strong Torque Capacity and Cam-Out Resistance ratings, shown in the Drive/Socket Profile for each result: a drive that's easy to strip or slip out under load is a poor fit for those joints regardless of size. Cold-weather assembly may impact tooling clearances.</p><h3>Plan for Field Service and Inspection</h3><p>Select fastener drives based on tools available to service technicians and field inspectors. Specialty drive types may not be available in remote locations. Design for ease of inspection and maintenance using widely available tooling whenever possible.</p><h3>Cross-Reference Multiple Standards</h3><p>Use this tool to compare drive size recommendations across different standards (ISO, DIN, ASME, SAE). Standards differences may apply in global supply chains or multi-source procurement scenarios. Document which standard was applied in your final design.</p><h3>Let the Drive/Socket Profile Guide Your Shortlist</h3><p>Before narrowing down to a specific size, use the four Drive/Socket Profile ratings on this tool to shortlist which drive types even belong in the running for your application. Need to hold up under heavy torque or vibration? Look for strong Torque Capacity and Cam-Out Resistance: Internal Hex, External Hex, Torx-style, and Square drives tend to lead here. Building on an automated or robotic line? Filter toward drives rated "Robotic-Ready" for Automation Fit so bits engage consistently without manual alignment. Designing an enclosure or fixture the end user shouldn't be able to open? Look for "Elevated" or "High" Tamper Resistance rather than defaulting to whatever drive is already on hand. Add a few candidates to the Comparison Table and sort by whichever rating matters most for the job to see the tradeoffs side by side.</p><div class="note"><b>Remember:</b> this tool gives reference guidance based on industry standards. Drive size is one of many selection criteria. Work with qualified engineers and suppliers so the fastener meets all performance, reliability and compliance requirements.</div><h3>About this tool</h3><div><p>This tool gives guidance based on common industry standards and practices. Drive sizes can vary by manufacturer, recess depth, head diameter, strength class, coating and customer specification. Always confirm against the controlling engineering drawing or supplier documentation. 3D models use nominal dimensions and an illustrative length.</p><p>Beta: powered by the SBS Technical Database and still being extended. Please report discrepancies or missing entries to Specialty Bolt &amp; Screw.</p></div></div></template>
 <script id="src-three">
@@ -5680,6 +5793,7 @@ function turnCube(cam) {
 const VIEW_KEYS = { 1: 'front', 3: 'right', 7: 'top', 9: 'bottom' },
   ARROWS = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] };
 document.addEventListener('keydown', e => {
+  if ($('welcome').open) return;
   if (!View.shown || e.altKey || e.metaKey || e.ctrlKey || e.target.closest('input,select,textarea')) return;
   const k = e.key;
   if (VIEW_KEYS[k]) View.look(VIEW_KEYS[k]);
@@ -6977,6 +7091,7 @@ document.addEventListener(
   true
 );
 document.addEventListener('keydown', e => {
+  if ($('welcome').open) return;
   if (e.target.id === 'q') {
     const L = [...document.querySelectorAll('.hit')];
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -7018,6 +7133,7 @@ function hintText() {
 }
 
 /* ---------- start ---------- */
+$('welcome').showModal();
 try {
   const v = JSON.parse(store.get('sbs-drive-v1') || 'null');
   if (v) cmp = (v.cmp || []).map(k => ROWS.find(r => keyOf(r) === k)).filter(Boolean);
