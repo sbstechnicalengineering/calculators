@@ -16,10 +16,10 @@
   --navy:#1D3557;--orange:#E87722;--orange-pale:#FDF0E5;
   --bg:#ffffff;--bg2:#F8F9FA;--bg3:#F0F2F5;--line:#E2E6EA;--line2:#CED4DA;
   --ink:#343A40;--ink2:#5d6670;--title:#1D3557;
-  --stage-a:#f7f9fb;--stage-b:#c4ccd4;
-  --hud:rgba(255,255,255,.9);--hud-line:rgba(29,53,87,.14);
+  --stage-a:#ffffff;--stage-b:#e3e9ef;          /* 3D viewer backdrop: bright in every theme */
+  --hud:rgba(255,255,255,.95);--hud-line:rgba(29,53,87,.14);
   --ok:#2e7d32;--warn:#b86200;--bad:#b71c1c;--bad-bg:#FDECEA;
-  --curve:#1D3557;--grid:#e3e7ec;
+  --curve:#1D3557;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -29,37 +29,34 @@
   :root:not([data-theme="light"]){
     --bg:#10161d;--bg2:#161e28;--bg3:#1c2531;--line:#2a3543;--line2:#3a4756;
     --ink:#e4e9ee;--ink2:#9fabb8;--title:#d6e4f7;
-    --stage-a:#2b3744;--stage-b:#10161d;
-    --hud:rgba(20,28,38,.88);--hud-line:rgba(190,210,235,.16);
+    --hud:rgba(20,28,38,.94);--hud-line:rgba(190,210,235,.16);
     --ok:#6cc070;--warn:#f0a33a;--bad:#ff7b72;--bad-bg:#3a1c1c;
-    --curve:#9cc3f5;--grid:#2a3543;
+    --curve:#9cc3f5;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#10161d;--bg2:#161e28;--bg3:#1c2531;--line:#2a3543;--line2:#3a4756;
   --ink:#e4e9ee;--ink2:#9fabb8;--title:#d6e4f7;
-  --stage-a:#2b3744;--stage-b:#10161d;
-  --hud:rgba(20,28,38,.88);--hud-line:rgba(190,210,235,.16);
+  --hud:rgba(20,28,38,.94);--hud-line:rgba(190,210,235,.16);
   --ok:#6cc070;--warn:#f0a33a;--bad:#ff7b72;--bad-bg:#3a1c1c;
-  --curve:#9cc3f5;--grid:#2a3543;
+  --curve:#9cc3f5;
   color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:13px/1.4 'Inter',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-#app{display:flex;flex-direction:column;height:100%;min-height:0}
+#app{display:flex;flex-direction:column;position:fixed;inset:0;z-index:3000;overflow:hidden;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
 /* header */
-.hdr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:.55rem 1.25rem;background:var(--bg);border-bottom:3px solid var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:6}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 14px;min-height:44px;background:var(--bg);border-bottom:3px solid var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:6}
 .logo{text-decoration:none;cursor:pointer;background:#fff;border-radius:6px;padding:2px 5px;display:flex;line-height:0}
-.logo img{height:34px;width:auto;display:block}
-.vr{width:1px;height:34px;background:var(--line)}
-.ttl{font:800 22px/1.1 'Barlow Condensed',sans-serif;color:var(--title)}
-.sub{font-size:11px;color:var(--ink2);margin-top:1px}
+.logo img{height:28px;width:auto;display:block}
+.vr{width:1px;height:26px;background:var(--line)}
+.ttl{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--title)}
 .hdr-actions{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .units{display:flex;align-items:center;gap:8px;font:600 12px 'Barlow',sans-serif;color:var(--ink2)}
 .tgl{position:relative;width:34px;height:18px;flex-shrink:0}
@@ -71,37 +68,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .tgl input:focus-visible+.sl{outline:2px solid var(--orange);outline-offset:2px}
 
 /* spec bar */
-.cfg{background:var(--bg2);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.cg{display:flex;flex-direction:column;gap:3px;flex:1;min-width:104px}
+.cfg{background:var(--bg2);border-bottom:1px solid var(--line);padding:6px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.cg{display:flex;flex-direction:column;gap:2px;flex:1;min-width:112px}
 .cg>label{font:600 11px 'Barlow',sans-serif;letter-spacing:.2px;color:var(--ink2)}
 .cg select,.cg input[type=number]{font:12px 'Inter',sans-serif;padding:5px 7px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);height:28px;width:100%}
 .cg select:disabled,.cg input:disabled{opacity:.55;cursor:not-allowed}
 .stepper{display:flex;align-items:stretch;background:var(--bg);border:1px solid var(--line2);border-radius:7px;overflow:hidden;height:28px}
-.stepper button{background:var(--navy);border:0;color:#fff;font-size:15px;font-weight:700;width:28px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
+.stepper button{background:var(--navy);border:0;color:#fff;font-size:15px;font-weight:700;width:25px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
 .stepper button:hover:not(:disabled){background:var(--orange)}
 .stepper button:disabled{opacity:.4;cursor:not-allowed;background:#7c8a99}
-.stepper input{flex:1;min-width:0;text-align:center;font:700 14px 'Barlow Condensed',sans-serif;color:var(--ink);border:0;border-left:1px solid var(--line2);border-right:1px solid var(--line2);background:transparent;border-radius:0;padding:0 4px;-moz-appearance:textfield;height:auto}
+.stepper input{flex:1;min-width:0;text-align:center;font:700 14px 'Barlow Condensed',sans-serif;color:var(--ink);border:0;border-left:1px solid var(--line2);border-right:1px solid var(--line2);background:transparent;border-radius:0;padding:0 2px;-moz-appearance:textfield;height:auto}
 .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.cinfo{font-size:11px;color:var(--ink2);flex:2;min-width:150px;padding-bottom:4px}
+.strip{display:flex;flex-wrap:wrap;background:var(--bg2);border-bottom:1px solid var(--line)}
+.cinfo{font-size:11.5px;color:var(--ink2);padding:3px 14px;white-space:nowrap}
+.cinfo b{color:var(--ink)}
 .btn{background:var(--orange);color:#fff;border:1px solid var(--orange);border-radius:7px;padding:0 14px;height:30px;font:600 12px 'Inter',sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .1s}
 .btn:hover:not(:disabled){background:#d06a1a}
 .btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
 .btn.ghost:hover:not(:disabled){background:var(--bg3)}
-.notice{background:var(--orange-pale);color:#8a4a12;border-left:3px solid var(--orange);font-size:11.5px;padding:7px 16px}
+.notice{background:var(--orange-pale);color:#8a4a12;border-left:3px solid var(--orange);font-size:11.5px;padding:4px 14px;flex:1 1 auto}
 .notice.ok{background:#e6f4ea;color:#2e7d32;border-left-color:#2e7d32}
 :root[data-theme="dark"] .notice{background:#33261a;color:#f3c79a}
 :root[data-theme="dark"] .notice.ok{background:#1b2e20;color:#8fd494}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .notice{background:#33261a;color:#f3c79a}:root:not([data-theme="light"]) .notice.ok{background:#1b2e20;color:#8fd494}}
 
 /* workspace */
-.work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,34vw,540px)}
-.stage{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));min-height:440px;touch-action:none;user-select:none;-webkit-user-select:none}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,34vw,520px);grid-template-rows:minmax(0,1fr);overflow:hidden}
+.stage{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));min-height:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline-offset:-3px}
 #gl.drag{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--hud);border:1px solid var(--hud-line);color:var(--ink);border-radius:999px;padding:3px 9px 3px 4px;font:600 11px 'Barlow',sans-serif;white-space:nowrap;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);will-change:transform;transition:opacity .15s}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--hud);border:1px solid var(--hud-line);color:var(--ink);border-radius:999px;padding:3px 9px 3px 4px;font:600 11px 'Barlow',sans-serif;white-space:nowrap;will-change:transform;transition:opacity .15s}
 .lbl i{width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 3px rgba(232,119,34,.25);flex-shrink:0}
 .lbl:hover,.lbl.on{border-color:var(--orange)}
 .lbl.hide{opacity:0;pointer-events:none}
@@ -109,15 +108,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .tl{left:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .tr{right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
 .hint{font-size:11px;color:var(--ink2);background:var(--hud);border:1px solid var(--hud-line);border-radius:6px;padding:3px 8px}
-.seg{display:inline-flex;background:var(--hud);border:1px solid var(--hud-line);border-radius:8px;padding:2px;gap:2px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.seg{display:inline-flex;background:var(--hud);border:1px solid var(--hud-line);border-radius:8px;padding:2px;gap:2px}
 .seg button{background:transparent;border:0;border-radius:6px;padding:5px 11px;font:600 12px 'Barlow',sans-serif;color:var(--ink2)}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--navy);color:#fff}
-.chip{background:var(--hud);border:1px solid var(--hud-line);border-radius:8px;padding:5px 10px;font:600 12px 'Barlow',sans-serif;color:var(--ink2);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.chip{background:var(--hud);border:1px solid var(--hud-line);border-radius:8px;padding:5px 10px;font:600 12px 'Barlow',sans-serif;color:var(--ink2)}
 .chip[aria-pressed=true]{color:var(--ink);border-color:var(--orange)}
 .chip:hover:not(:disabled){color:var(--ink)}
 .chip:disabled{opacity:.5;cursor:not-allowed}
-.partcard{position:absolute;left:12px;bottom:12px;z-index:4;width:min(340px,calc(100% - 24px));background:var(--hud);border:1px solid var(--hud-line);border-left:3px solid var(--orange);border-radius:8px;padding:10px 32px 10px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.partcard{position:absolute;left:12px;bottom:12px;z-index:4;width:min(340px,calc(100% - 24px));background:var(--hud);border:1px solid var(--hud-line);border-left:3px solid var(--orange);border-radius:8px;padding:10px 32px 10px 12px}
 .partcard[hidden]{display:none}
 .partcard h3{font:700 15px 'Barlow Condensed',sans-serif;color:var(--title);margin-bottom:3px;letter-spacing:.2px}
 .partcard p{font-size:12px;color:var(--ink);line-height:1.45}
@@ -131,13 +130,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .trk input[type=range]:disabled{opacity:.5;cursor:not-allowed}
 .trk input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .trk input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.mv{display:flex;align-items:center;gap:6px;font:600 11px 'Barlow',sans-serif;color:var(--ink2)}
-.mv .seg button{padding:3px 8px;font-size:11px}
 .glfail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--ink);z-index:8;background:var(--bg2)}
 .glfail[hidden]{display:none}
 
 /* side panel */
-.side{border-left:1px solid var(--line);background:var(--bg);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.side{border-left:1px solid var(--line);background:var(--bg);overflow:auto;min-height:0;padding:0 12px 10px;display:flex;flex-direction:column;gap:10px}
+.side>.card{flex-shrink:0}
+.side [data-sp]:not(.sp-on){display:none}
+.sidetabs{display:flex;flex-shrink:0;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -12px}
+.sidetabs button{flex:1;background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:7px 6px;color:var(--ink2)}
+.sidetabs button:hover{color:var(--ink)}
+.sidetabs button.on{color:var(--title);border-bottom-color:var(--orange)}
+#card-curve.sp-on{display:flex;flex-direction:column;flex:1 0 auto}
+#card-curve .sswrap{flex:1 0 210px}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
 .card-h{font:700 15px 'Barlow',sans-serif;color:var(--title);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pill{font:600 12.5px 'Inter',sans-serif;padding:3px 11px;border-radius:999px;background:var(--bg3);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
@@ -156,7 +161,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .warn{display:none;margin-top:10px;font-size:13px;color:var(--bad);background:var(--bad-bg);border-radius:6px;padding:6px 8px}
 .warn.on{display:block}
 .sswrap{position:relative}
-#ssvg{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+#ssvg{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 #ssvg [data-tip]{cursor:help}
 #ssvg g[data-tip]:focus-visible{outline:none}
 #ssvg g[data-tip]:focus-visible rect{stroke:var(--orange);stroke-width:2}
@@ -183,8 +188,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .sbtns button.act .ic{background:rgba(255,255,255,.22);color:#fff}
 @media (prefers-reduced-motion:reduce){.sbtns button{transition:none}.sbtns button:hover:not(:disabled){transform:none}}
 .pill .pi{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:4px}
-.sn .pi{display:inline-block;width:15px;height:15px;vertical-align:-3px;margin-right:5px}
-.sbtns+small,.sbtn-note{display:block;text-align:center;margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.sbtn-note{display:block;text-align:center;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 dl.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px}
 dl.spec dt{color:var(--ink2)}
 dl.spec dd{color:var(--ink);font-weight:500;text-align:right}
@@ -193,38 +197,38 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .foot{font-size:11.5px;color:var(--ink2);padding:2px 2px 6px}
 
 @media (max-width:980px){
-  html,body{height:auto}
-  #app{height:auto}
-  .work{display:block}
-  .stage{height:70vh;min-height:440px}
+  .work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,46%)}
   .side{border-left:0;border-top:1px solid var(--line)}
   .tr{max-width:70%}
 }
 @media (max-width:560px){
-  .ttl{font-size:18px}.sub{display:none}
   .hint{display:none}
   .seg button{padding:5px 8px;font-size:11.5px}
   .tr{top:50px;left:12px;right:12px;max-width:none;justify-content:flex-start}
   .chip{padding:4px 8px;font-size:11.5px}
   .transport{gap:6px}
-  .mv span{display:none}
 }
 /* tabs + content pages */
-.tabs{display:flex;flex-wrap:wrap;background:var(--bg2);border-bottom:1px solid var(--line);padding:0 8px}
-.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:8px 16px;color:var(--ink2)}
+.tabs{display:flex;align-self:stretch;margin-left:6px}
+.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:3px 11px 0;color:var(--ink2);white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{color:var(--title);border-bottom-color:var(--orange)}
 .work[hidden],.page[hidden]{display:none}
-#app.nosim .cfg,#app.nosim .notice{display:none}
+#app.nosim .cfg,#app.nosim .strip{display:none}
 .page{flex:1;min-height:0;overflow:auto;background:var(--bg)}
-.bp-wrap{max-width:1120px;margin:0 auto;padding:18px 20px 30px}
+.bp-wrap{max-width:1320px;margin:0 auto;padding:12px 20px 14px}
+.bp-head{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:8px}
+.bp-head .h2{margin:0}
+.stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stage-card{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12px}
+.stage-card.warnc{border-color:var(--orange);background:rgba(232,119,34,.08)}
+.stage-card .stage-name{margin-bottom:2px}
+.stage-card .pi{width:15px;height:15px;vertical-align:-3px;margin-right:5px}
+.stage-card .stage-desc{line-height:1.42}
 .h2{font:700 18px/1.2 'Barlow Condensed',sans-serif;color:var(--title);margin:0 0 4px}
-.h2.sp{margin-top:26px;margin-bottom:8px}
 .h3{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title);margin-bottom:4px}
-.lead{font-size:13px;color:var(--ink2);line-height:1.6;margin:0 0 12px}
+.lead{font-size:13px;color:var(--ink2);line-height:1.5;margin:0 0 10px}
 .lnk{color:var(--title);font-weight:700}
-.steps{display:flex;flex-direction:column;gap:13px;margin:8px 0 22px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:15px 17px}
-.step{display:flex;gap:12px;align-items:flex-start}
 .bp-b b,.lead b{color:var(--ink)}
 .ug-grid,.bp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ug-card,.bp-card{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;border-left:3px solid var(--orange)}
@@ -238,11 +242,10 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .stage-table th{background:var(--navy);color:#fff;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.3px;text-align:left;padding:8px 10px}
 .stage-table td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .stage-table tr:last-child td{border-bottom:0}
-.stage-icon-cell{width:178px}
-.stage-3d{display:flex;flex-direction:column;align-items:center;gap:3px;width:166px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 3px;cursor:pointer}
+.stage-3d{display:flex;flex-direction:column;align-items:center;gap:1px;width:132px;flex:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 3px;cursor:pointer}
 .stage-3d:hover{border-color:var(--orange)}
 .s3d-fig{display:block;width:100%;aspect-ratio:2/1}
-.s3d-fig img{display:block;width:100%;height:auto;border-radius:5px}
+.s3d-fig canvas{display:block;width:100%;height:auto;border-radius:5px}
 .s3d-tag{font:600 10.5px 'Barlow',sans-serif;color:var(--ink2)}
 .modal{position:fixed;inset:0;z-index:1000;background:rgba(10,18,28,.62);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal[hidden]{display:none}
@@ -250,9 +253,8 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .modal-card h3{font:700 20px 'Barlow Condensed',sans-serif;color:var(--title);margin:0 34px 8px 0}
 .modal-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;border:0;background:var(--bg3);color:var(--ink);font-size:15px}
 .modal-x:hover{background:var(--line2)}
-.sv-stage{width:100%;aspect-ratio:2/1;min-height:220px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));border:1px solid var(--line)}
+.sv-stage{width:100%;aspect-ratio:2/1;min-height:200px;max-height:calc(100vh - 290px);border-radius:10px;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));border:1px solid var(--line)}
 .sv-wrap{position:relative}
-.sv-stage.sec{background:linear-gradient(180deg,#4a5563,#262d37)}
 #sv-section{position:absolute;left:10px;top:10px;z-index:2;font-size:12.5px;padding:6px 12px}
 .sv-sec{font-size:13px;color:var(--ink);line-height:1.55;margin:10px 0 0;padding:8px 12px;background:var(--bg3);border-left:3px solid var(--navy);border-radius:6px}
 #sv-section[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -260,35 +262,32 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .sv-legend{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;gap:12px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(14,22,32,.74);border:1px solid rgba(255,255,255,.16);color:#eef2f6;font:600 11.5px 'Barlow',sans-serif;pointer-events:none}
 .sv-key{display:flex;align-items:center;gap:6px}
 .sv-sw{width:26px;height:16px;border-radius:2px;border:1px solid #121a24;flex:none}
-.sv-sw.bolt{background:repeating-linear-gradient(-45deg,#2f4a66 0 1px,#e9eff5 1px 5px)}
-.sv-sw.nut{background:repeating-linear-gradient(45deg,#8a5a14 0 1px,#f6e8c9 1px 7px)}
+.sv-sw.bolt,.sv-sw.nut{background:radial-gradient(circle at 25% 30%,#d6dde5 0 4px,transparent 5px),radial-gradient(circle at 70% 65%,#a3b1c2 0 5px,transparent 6px),radial-gradient(circle at 80% 15%,#c3cdd9 0 4px,transparent 5px),#8d9caf}
+.sv-sw.nut{filter:sepia(.45) brightness(.9)}
 .sv-desc{font-size:13px;color:var(--ink);line-height:1.55;margin:10px 0 8px}
 .sv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink2);font-weight:600}
 .sv-hint{font-size:11px;color:var(--ink2);margin-top:8px}
 
 .stage-name{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title)}
-.stage-table .stage-name .sn{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .stage-desc{color:var(--ink2);line-height:1.5}
 .std-code{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title);white-space:nowrap}
-.stage-row-warn{background:rgba(232,119,34,.1)}
-.stage-warn-badge{display:inline-flex;background:var(--orange);color:#fff;border-radius:4px;font-size:9.5px;font-weight:700;padding:1px 5px;white-space:nowrap}
 .std-link{display:inline-block;border:1px solid var(--line2);border-radius:7px;padding:4px 10px;font:600 11.5px 'Inter',sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap}
 .std-link:hover{background:var(--bg3);border-color:var(--orange)}
-.std-soon{display:inline-block;font:700 11px 'Barlow Condensed',sans-serif;color:var(--ink2);background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:4px 10px;white-space:nowrap}
-.cmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:6px 0 14px}
+.cmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:4px 0 12px}
 .cmp-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .cmp-sel-lbls,.cmp-sel-row{display:flex;gap:6px}
 .cmp-sel-lbls span{flex:1;font:600 11px 'Barlow',sans-serif;color:var(--ink2);padding-left:2px}
 .cmp-sel-row select{flex:1;min-width:0;font:12px 'Inter',sans-serif;padding:5px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);height:30px}
-.cmp-col svg{background:var(--bg2);border:1px solid var(--line);border-radius:8px;max-width:480px;height:auto}
+.cmp-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px;align-items:center}
+.cmp-main svg{display:block;background:var(--bg2);border:1px solid var(--line);border-radius:8px;height:auto}
 .cmp-table{width:100%;border-collapse:collapse;font-size:12.5px}
-.cmp-table td{padding:5px 3px;border-bottom:1px solid var(--line)}
+.cmp-table td{padding:4px 3px;border-bottom:1px solid var(--line)}
 .cmp-table td:first-child{color:var(--ink2)}
 .cmp-table td:last-child{text-align:right;font:700 14px 'Barlow Condensed',sans-serif;color:var(--title)}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--navy);color:#fff;font:700 11px 'Barlow Condensed',sans-serif;border:0;padding:0;margin-left:6px;vertical-align:middle;flex-shrink:0}
 .ib:hover{background:var(--orange)}
 .cmp-delta{font-size:12.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;line-height:1.7}
-.cmp-col .btn{align-self:flex-start;margin-top:4px}
+.cmp-gl .btn{margin-left:auto}
 .cmp-gl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .cmp-gl label{font:600 12.5px 'Barlow',sans-serif;color:var(--ink2)}
 .cmp-gl .stepper{width:150px}
@@ -297,22 +296,24 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .tip-t{font:700 15px 'Barlow Condensed',sans-serif;color:var(--title);margin:0 14px 5px 0}
 .tip-b{font-size:12.5px;color:var(--ink2);line-height:1.6}
 .tip-x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:14px;color:var(--ink2);width:24px;height:24px}
-.vid{position:relative;width:100%;max-width:760px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,35,.25)}
+.rl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+.rl .bp-card{margin-bottom:12px;overflow-wrap:anywhere}
+.vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,35,.25)}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (max-width:980px){
   .ug-grid,.bp-grid{grid-template-columns:repeat(2,1fr)}
-  .cmp-wrap{grid-template-columns:1fr}
-  .page{overflow:visible}
+  .cmp-wrap,.rl{grid-template-columns:1fr}
+  .stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:620px){
-  .ug-grid,.bp-grid{grid-template-columns:1fr}
-  .tabs button{padding:8px 11px;font-size:13px}
+  .ug-grid,.bp-grid,.stage-grid{grid-template-columns:minmax(0,1fr)}
+  .tabs button{font-size:13px}
   .bp-wrap{padding:14px 14px 26px}
 }
 
-.tour-promo{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:14px 16px;margin:4px 0 20px}
+.tour-promo{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:12px 16px;margin:4px 0 12px}
 .tour-promo>div{flex:1;min-width:260px}
-.tour-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.tour-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 22px;margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink)}
 .tour-promo .btn{height:36px;font-size:13px;padding:0 18px}
 .tour{position:absolute;left:12px;bottom:12px;z-index:6;width:min(410px,calc(100% - 24px));background:var(--bg);border:1px solid var(--line2);border-left:4px solid var(--orange);border-radius:10px;padding:9px 12px 8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}
 .tour[hidden]{display:none}
@@ -353,56 +354,69 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 /* run bar: mount / remove + start / timeline, grouped at the top */
 .runbar{display:flex;gap:14px;align-items:flex-end;flex:3 1 520px;min-width:0;flex-wrap:wrap}
 .runbar .cg.tp{flex:1 1 300px;min-width:260px}
-.cinfo{flex:1 1 150px}
 
 /* full-screen button */
 .fsbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:600 12px 'Barlow',sans-serif;white-space:nowrap}
 .fsbtn:hover{border-color:var(--orange);color:var(--orange)}
 .fsbtn svg{width:16px;height:16px;flex-shrink:0}
-.fsbtn .ic-min{display:none}
-#app.fs .fsbtn .ic-max{display:none}
-#app.fs .fsbtn .ic-min{display:block}
-html.fs-lock,html.fs-lock body{overflow:hidden}
+html,body{overflow:hidden}
 
-/* side-panel tabs (only used in full screen, where nothing may scroll) */
-.sidetabs{display:none}
-.sidetabs button{flex:1;background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:7px 6px;color:var(--ink2)}
-.sidetabs button:hover{color:var(--ink)}
-.sidetabs button.on{color:var(--title);border-bottom-color:var(--orange)}
-
-/* FULL SCREEN: the whole tool fits the screen, no page scrolling. Extra content moves to tabs. */
-#app.fs{position:fixed;inset:0;z-index:3000;height:auto;width:auto;overflow:hidden;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-#app.fs .hdr{padding:.3rem 1rem;gap:10px}
-#app.fs .logo img{height:28px}
-#app.fs .vr{height:26px}
-#app.fs .ttl{font-size:19px}
-#app.fs .sub{display:none}
-#app.fs .cfg{padding:6px 14px}
-#app.fs .notice{padding:4px 14px}
-#app.fs .tabs button{padding:5px 14px}
-#app.fs .work{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,34vw,520px);grid-template-rows:minmax(0,1fr);overflow:hidden}
-#app.fs .stage{height:auto;min-height:0}
-#app.fs .side{border-left:1px solid var(--line);border-top:0;overflow:hidden;min-height:0;padding:0 12px 10px;gap:10px}
-#app.fs .sidetabs{display:flex;flex-shrink:0;border-bottom:1px solid var(--line);margin:0 -12px}
-#app.fs .side [data-sp]:not(.sp-on){display:none}
-#app.fs .side>.card{flex-shrink:0}
-#app.fs #card-curve.sp-on{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
-#app.fs #card-curve .sswrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#app.fs #ssvg{width:100%;height:100%;max-height:100%}
-#app.fs .page{overflow:auto}
-#app.fs .work[hidden],#app.fs .page[hidden]{display:none}
-@media (max-width:980px){
-  #app.fs .work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,46%)}
-  #app.fs .side{border-top:1px solid var(--line);border-left:0}
-  #app.fs .stage{height:auto}
-}
 @media (max-height:780px){
-  #app.fs .big b{font-size:34px}
-  #app.fs .met b{font-size:17px}
-  #app.fs .card{padding:9px 12px}
-  #app.fs .sbtns button{min-height:64px;padding:8px 6px}
+  .big{margin:0 0 4px}
+  .big b{font-size:30px}
+  .met{gap:5px 10px}
+  .met b{font-size:16px}
+  .card{padding:8px 12px}
+  .warn{margin-top:6px;font-size:12px}
+  .sbtns{gap:6px}
+  .sbtns button{min-height:58px;padding:6px 6px;gap:4px}
+  .sbtns button .ic{width:25px;height:25px}
+  .sbtn-note{margin-top:6px}
 }
-@media (max-width:560px){.fsbtn .fs-lbl{display:none}.fsbtn{padding:0 8px}}
+#sidetabs [data-spt=curve]{display:none}
+@media (max-width:1320px){.fsbtn .fs-lbl{display:none}.tabs button{padding:3px 8px 0}.hdr-actions{gap:10px}}
+@media (max-width:1180px){
+  .tabs{order:3;flex:1 0 100%;margin:0;overflow-x:auto}
+  .tabs button{padding:4px 11px}
+}
+/* small screens: the curve gets its own tab, and once a bolt is mounted its locked settings step aside */
+@media (max-width:980px){
+  #sidetabs [data-spt=curve]{display:block}
+  #side[data-tab=live] #card-curve{display:none}
+  .sbtn-note{display:none}
+}
+@media (max-width:620px){
+  .hdr{gap:6px 8px;padding:3px 10px 0}
+  .ttl,.vr{display:none}
+  .logo img{height:24px}
+  .side{gap:7px;padding-bottom:6px}
+  .card{padding:7px 12px}
+  .big{margin:0}
+  .big b{font-size:28px}
+  .met{gap:3px 10px}
+  .met b{font-size:16px}
+  dl.spec{gap:2px 12px;font-size:12.5px}
+  .foot{display:none}
+  #card-curve .sswrap{flex-basis:170px}
+  .stage-3d{width:112px}
+  .units{font-size:11px;gap:5px}
+  .tabs button{padding:3px 8px}
+  .cfg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 8px;padding:5px 10px}
+  .cfg>.cg{min-width:0;grid-column:span 2}
+  .cfg>.cg:nth-child(-n+2){grid-column:span 3}
+  #app.mounted .cfg>.cg:nth-child(-n+4){display:none}
+  #app.mounted .cfg>.cg{grid-column:1/-1;flex-direction:row;align-items:center}
+  #app.mounted .cfg>.cg .stepper{flex:1}
+  .runbar{grid-column:1/-1;gap:5px}
+  .runbar .cg>label{display:none}
+  .runbar>.cg:first-child .btn{flex:1;justify-content:center}
+  .runbar .cg:first-child{flex:1 1 100%!important}
+  .cinfo{display:none}
+  .sbtns button{min-height:32px;padding:4px}
+  .sbtns button .ic{display:none}
+  .card p{font-size:12.5px;line-height:1.4}
+  .cmp-main{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -412,11 +426,17 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
   <div class="vr"></div>
   <div>
     <div class="ttl">Bolt Tensile Strength Simulator</div>
-    <div class="sub">Tensile Testing Learning Tool</div>
   </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="tab-ug" data-tab="ug" aria-selected="false" tabindex="-1">User guide</button>
+    <button type="button" role="tab" id="tab-sim" data-tab="sim" class="on" aria-selected="true">3D simulation</button>
+    <button type="button" role="tab" id="tab-cmp" data-tab="cmp" aria-selected="false" tabindex="-1">Compare grades</button>
+    <button type="button" role="tab" id="tab-bp" data-tab="bp" aria-selected="false" tabindex="-1">Best practices</button>
+    <button type="button" role="tab" id="tab-rl" data-tab="rl" aria-selected="false" tabindex="-1">Real life</button>
+  </nav>
   <div class="hdr-actions"><button class="beta-badge" id="beta-badge-btn" type="button" aria-haspopup="dialog">BETA</button>
   <div class="units"><span>Metric</span><label class="tgl"><input type="checkbox" id="u-tgl" aria-label="Switch between metric and imperial units"><span class="sl"></span></label><span>Imperial</span></div>
-  <button class="fsbtn" id="fs-btn" type="button" aria-label="Open in a new tab" title="Open in a new tab"><svg class="ic-max" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg class="ic-min" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3a2 2 0 0 0 2-2V3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M21 16h-3a2 2 0 0 0-2 2v3"/></svg><span class="fs-lbl" id="fs-lbl">Full screen</span></button></div>
+  <button class="fsbtn" id="fs-btn" type="button" aria-label="Open in a new tab" title="Open in a new tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="fs-lbl" id="fs-lbl">Full screen</span></button></div>
 </header>
 
 <section class="cfg" aria-label="Specimen setup">
@@ -428,27 +448,18 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
     <div class="stepper"><button id="gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="gl-val" value="25" step="0.01" inputmode="decimal"><button id="gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
   <div class="cg"><label id="spd-label" for="spd-val">Speed (mm/min)</label>
     <div class="stepper"><button id="spd-minus" type="button" aria-label="Decrease speed">−</button><input type="number" id="spd-val" value="3" step="0.01" inputmode="decimal"><button id="spd-plus" type="button" aria-label="Increase speed">+</button></div></div>
-  <div class="cinfo" id="c-info"></div>
   <div class="runbar">
     <div class="cg" style="flex:0 0 auto;min-width:auto"><label>Bolt</label>
       <div style="display:flex;gap:6px"><button class="btn" id="btn-mount" type="button">Mount bolt</button><button class="btn ghost" id="btn-remove" type="button" disabled>Remove bolt</button></div></div>
     <div class="cg tp"><label for="main-sl">Test</label>
       <div class="transport">
-        <button class="btn" id="btn-start" type="button" disabled>▶ Start test</button>
-        <button class="btn ghost" id="btn-reset" type="button">↺ Reset</button>
+        <button class="btn" id="btn-start" title="Space" type="button" disabled>▶ Start test</button>
+        <button class="btn ghost" id="btn-reset" title="R" type="button">↺ Reset</button>
         <div class="trk"><input type="range" id="main-sl" min="0" max="100" value="0" step="0.5" disabled aria-label="Test progress"></div>
       </div></div>
   </div>
 </section>
-<div class="notice" id="notice" role="status"></div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
-  <button type="button" role="tab" id="tab-ug" data-tab="ug" aria-selected="false" tabindex="-1">User guide</button>
-  <button type="button" role="tab" id="tab-sim" data-tab="sim" class="on" aria-selected="true">3D simulation</button>
-  <button type="button" role="tab" id="tab-cmp" data-tab="cmp" aria-selected="false" tabindex="-1">Compare grades</button>
-  <button type="button" role="tab" id="tab-bp" data-tab="bp" aria-selected="false" tabindex="-1">Best practices</button>
-  <button type="button" role="tab" id="tab-rl" data-tab="rl" aria-selected="false" tabindex="-1">Real life, not a simulation</button>
-</nav>
-
+<div class="strip"><div class="notice" id="notice" role="status"></div><div class="cinfo" id="c-info"></div></div>
 <main class="work" id="tc-sim" aria-labelledby="tab-sim">
   <section class="stage" id="stage" aria-label="3D tensile testing machine">
     <canvas id="gl" tabindex="0" aria-label="Interactive 3D tensile testing machine. Drag to orbit, scroll to zoom, arrow keys to rotate."></canvas>
@@ -489,6 +500,7 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
   <aside class="side" id="side" aria-label="Live test data">
     <nav class="sidetabs" id="sidetabs" role="tablist" aria-label="Side panel sections">
       <button type="button" role="tab" data-spt="live">Live data</button>
+      <button type="button" role="tab" data-spt="curve">Curve</button>
       <button type="button" role="tab" data-spt="stages">Stages</button>
       <button type="button" role="tab" data-spt="specs">Specs</button>
     </nav>
@@ -551,10 +563,11 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
   </div>
   <div class="ug-grid">
     <div class="ug-card"><div class="bp-t">What is this tool?</div><div class="bp-b">A 3D model of a tensile test on a bolt. The bolt is pulled in a straight line until it stretches, yields, necks and breaks, so you can see how a fastener's rated strength is measured on a universal testing machine.</div></div>
-    <div class="ug-card"><div class="bp-t">Getting around the tool</div><div class="bp-b"><b>User guide</b> is this page. <b>3D simulation</b> is the machine, and its <b>Guided tour</b> button replays the walkthrough any time. <b>Compare grades</b> puts two bolts side by side and can load either into the machine. <b>Best practices</b> covers what to know when running or reading a test. <b>Real life, not a simulation</b> sets the model beside a real test.</div></div>
+    <div class="ug-card"><div class="bp-t">Getting around the tool</div><div class="bp-b"><b>User guide</b> is this page. <b>3D simulation</b> is the machine, and its <b>Guided tour</b> button replays the walkthrough any time. <b>Compare grades</b> puts two bolts side by side and can load either into the machine. <b>Best practices</b> covers what to know when running or reading a test. <b>Real life</b> sets the model beside a real test.</div></div>
     <div class="ug-card"><div class="bp-t">Stress colour</div><div class="bp-b">The bolt shank turns from green (elastic, safe) through orange (yield) to red (necking and failure) as the load rises. Real steel does not change colour. This is a teaching overlay you can switch off with the <b>Stress colour</b> button.</div></div>
     <div class="ug-card"><div class="bp-t">Part labels</div><div class="bp-b">Labels appear as you zoom: the whole machine at a distance, then the load cell and fixtures, then the neck up close. Click one to fly to that part. Switch them off with <b>Part labels</b>.</div></div>
     <div class="ug-card"><div class="bp-t">Why this test matters</div><div class="bp-b">Tensile testing is how manufacturers determine a bolt's rated strength. The Sy (yield strength) and Su (ultimate tensile strength, UTS) values used throughout this tool come from tests like this one.</div></div>
+    <div class="ug-card"><div class="bp-t">Keyboard shortcuts</div><div class="bp-b">In the 3D simulation: <b>Space</b> mounts the bolt, then starts and pauses the test. <b>R</b> resets. <b>1</b> to <b>4</b> switch the camera view. Click the 3D view, then use the <b>arrow keys</b> to rotate and <b>+</b> and <b>−</b> to zoom.</div></div>
   </div>
 </div>
 </section>
@@ -563,30 +576,33 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
 <section class="page" id="tc-cmp" role="tabpanel" aria-labelledby="tab-cmp" hidden>
 <div class="bp-wrap">
   <h2 class="h2">Compare grades</h2>
-  <p class="lead">Compare two bolts side by side to see how their strength and stiffness differ. When you find a pair worth testing, load either one straight into the 3D machine. Both graphs use the same stretch scale, so a stretchier bolt visibly stretches further before it breaks.</p>
+  <p class="lead">Pick two bolts to see how strength and stiffness differ, then load either one into the 3D machine. Both graphs share the same stretch scale.</p>
   <div class="cmp-wrap">
     <div class="cmp-col">
       <div class="h3">Configuration A</div>
       <div class="cmp-sel-lbls"><span>Material</span><span>Grade</span><span>Bolt size</span></div>
       <div class="cmp-sel-row"><select id="cmpA-mat" aria-label="Material A"></select><select id="cmpA-grade" aria-label="Grade A"></select><select id="cmpA-size" aria-label="Size A"></select></div>
+      <div class="cmp-main">
       <svg id="cmpA-svg" width="100%" viewBox="0 0 260 150" role="img" aria-label="Stress–strain curve for configuration A"></svg>
       <table class="cmp-table" id="cmpA-tbl"></table>
+      </div>
       <div class="cmp-gl"><label for="cmpA-gl"><span id="cmpA-gl-lbl">Gauge length for the test (mm)</span><button class="ib" type="button" data-spec="gl" aria-label="What is gauge length?">i</button></label>
-        <div class="stepper"><button id="cmpA-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpA-gl" step="0.01" inputmode="decimal"><button id="cmpA-gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
-      <button class="btn ghost" type="button" data-load="A">Test A in the 3D machine</button>
+        <div class="stepper"><button id="cmpA-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpA-gl" step="0.01" inputmode="decimal"><button id="cmpA-gl-plus" type="button" aria-label="Increase gauge length">+</button></div>
+        <button class="btn" type="button" data-load="A">Test A in the 3D machine</button></div>
     </div>
     <div class="cmp-col">
       <div class="h3">Configuration B</div>
       <div class="cmp-sel-lbls"><span>Material</span><span>Grade</span><span>Bolt size</span></div>
       <div class="cmp-sel-row"><select id="cmpB-mat" aria-label="Material B"></select><select id="cmpB-grade" aria-label="Grade B"></select><select id="cmpB-size" aria-label="Size B"></select></div>
+      <div class="cmp-main">
       <svg id="cmpB-svg" width="100%" viewBox="0 0 260 150" role="img" aria-label="Stress–strain curve for configuration B"></svg>
       <table class="cmp-table" id="cmpB-tbl"></table>
+      </div>
       <div class="cmp-gl"><label for="cmpB-gl"><span id="cmpB-gl-lbl">Gauge length for the test (mm)</span><button class="ib" type="button" data-spec="gl" aria-label="What is gauge length?">i</button></label>
-        <div class="stepper"><button id="cmpB-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpB-gl" step="0.01" inputmode="decimal"><button id="cmpB-gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
-      <button class="btn ghost" type="button" data-load="B">Test B in the 3D machine</button>
+        <div class="stepper"><button id="cmpB-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpB-gl" step="0.01" inputmode="decimal"><button id="cmpB-gl-plus" type="button" aria-label="Increase gauge length">+</button></div>
+        <button class="btn" type="button" data-load="B">Test B in the 3D machine</button></div>
     </div>
   </div>
-  <div class="h3" style="margin-top:6px">Difference (B − A)</div>
   <div class="cmp-delta" id="cmp-delta"></div>
 </div>
 </section>
@@ -594,11 +610,14 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
 <!-- ================= BEST PRACTICES ================= -->
 <section class="page" id="tc-bp" role="tabpanel" aria-labelledby="tab-bp" hidden>
 <div class="bp-wrap">
-  <h2 class="h2">Best practices</h2>
-  <p class="lead">Stages of a tensile test. Every bolt goes through the same sequence on its way to fracture, modelled on the classic specimen tensile-test diagram. Each specimen below is a live 3D render, and you can click one to rotate it and step through the stages. Inside the viewer, every stage before fracture also has a <b>Section view</b> button that cuts the bolt open to show what is happening inside. Open the <b>3D simulation</b> tab to run the test and jump to any of these stages.</p>
-  <div class="tscroll" id="stage-table-wrap"></div>
+  <div class="bp-head"><h2 class="h2">Best practices</h2>
+    <div class="seg" id="bp-nav" role="group" aria-label="Best practices sections"><button type="button" data-bp="stages" class="on" aria-pressed="true">Test stages</button><button type="button" data-bp="setup" aria-pressed="false">Setting up</button><button type="button" data-bp="read" aria-pressed="false">Reading results</button><button type="button" data-bp="std" aria-pressed="false">Standards</button></div></div>
+  <div data-bpsec="stages">
+  <p class="lead">Every bolt goes through the same nine stages on its way to fracture. Click a picture to rotate it in 3D, or use <b>Section view</b> inside to see the metal grain.</p>
+  <div class="stage-grid" id="stage-grid"></div>
+  </div>
 
-  <h2 class="h2 sp">Setting up the machine</h2>
+  <div data-bpsec="setup" hidden>
   <div class="bp-grid">
     <div class="bp-card"><div class="bp-t">Pull straight along the bolt's axis</div><div class="bp-b">Look at the <b>Fixtures</b> view: the head holder and nut holder sit on the bolt's centre line, so the pull is purely axial. On a real machine, misalignment adds bending and can lower the measured strength.</div></div>
     <div class="bp-card"><div class="bp-t">Hold the head and the nut properly</div><div class="bp-b">A hardened flat washer sits under the head and another under the nut, and these bear on hardened slotted plates, so the load is spread over flat, hard surfaces as it is in a real test. Test standards also ask for some bare thread between the nut and the smooth part of the bolt (at least one bolt diameter in ISO 898-1), so the test measures the bolt itself.</div></div>
@@ -606,20 +625,24 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
     <div class="bp-card"><div class="bp-t">The elastic stretch you see is enlarged</div><div class="bp-b">While it is still springy, a real bolt stretches by only a tiny fraction of a percent, far too little to see. The 3D view enlarges that springy stretch about 10 times so you can follow it. Stretch that stays after the pull is released is shown at its true size. The numbers on screen (force, stress, strain and extension) are always the true values.</div></div>
     <div class="bp-card"><div class="bp-t">Test speed matters</div><div class="bp-b">Real tests pull slowly and steadily, because pulling too fast can make a bolt look stronger than it really is. A longer gauge length can be pulled a little faster. The suggestion below is a simple guide of about 12% of the gauge length per minute. For an official test, follow the speed set by the test standard.</div><div class="bp-speed-rec">Recommended for your current setup: <b id="bp-speed-val">—</b></div></div>
   </div>
+  </div>
 
-  <h2 class="h2 sp">Reading the results</h2>
+  <div data-bpsec="read" hidden>
   <div class="bp-grid">
     <div class="bp-card"><div class="bp-t">Yield vs. ultimate strength</div><div class="bp-b">Yield is where permanent stretch begins. Ultimate is the peak load just before failure. A bolt's usable working range sits below yield, with ultimate marking the true safety ceiling.</div></div>
     <div class="bp-card"><div class="bp-t">How yield strength is found</div><div class="bp-b">Most bolt materials bend gradually, with no obvious moment where they start to give. Stainless steel, titanium, brass, aluminum and heat-treated steels (SAE Grade 5 and 8, ISO 8.8 to 12.9) all behave this way. So engineers agree to call the point where a bolt has stretched 0.2% for good its yield strength. Compare these rounded curves with basic steels like SAE Grade 2 and ISO 4.6, which show a sharp, obvious yield point.</div></div>
-    <div class="bp-card"><div class="bp-t">Necking marks the beginning of the end</div><div class="bp-b">Once a bolt passes ultimate strength, its cross-section starts narrowing at one point, here at the first engaged thread. Force falls from now on, while the crosshead keeps rising, and failure is a matter of when.</div></div>
+    <div class="bp-card"><div class="bp-t">Necking marks the beginning of the end</div><div class="bp-b">Once a bolt passes ultimate strength, its cross-section starts narrowing at one point, here in the exposed thread above the nut. Force falls from now on, while the crosshead keeps rising, and failure is a matter of when.</div></div>
     <div class="bp-card"><div class="bp-t">Not all failures look the same</div><div class="bp-b">A ductile fracture shows visible necking and a rough, fibrous cup-and-cone break, as in the model. A brittle fracture snaps suddenly with little stretch, often a sign of the wrong material, embrittlement or damage.</div></div>
     <div class="bp-card"><div class="bp-t">Elongation shows ductility</div><div class="bp-b">Elongation is how much longer the bolt gets before it breaks, shown as a percentage. It tells you how stretchy (ductile) the metal is. Switch between grades and watch how much less the high-strength ones stretch before they break.</div></div>
-    <div class="bp-card"><div class="bp-t">Never reuse torque-to-yield bolts</div><div class="bp-b">Torque-to-yield bolts are tightened until they stretch a little for good, so they are single-use. Once a bolt has been pulled past its yield point it stays longer, and you can see this in the wider gap between the marks.</div></div>
+    <div class="bp-card"><div class="bp-t">Never reuse torque-to-yield bolts</div><div class="bp-b">Torque-to-yield bolts are tightened until they stretch a little for good, so they are single-use. Once a bolt has been pulled past its yield point it stays longer, even after the load is taken off.</div></div>
     <div class="bp-card"><div class="bp-t">Temperature affects strength</div><div class="bp-b">Yield and ultimate strength both shift with temperature, and most materials weaken as they heat up. Standard tensile ratings assume room temperature unless a test states otherwise.</div></div>
   </div>
+  </div>
 
-  <h2 class="h2 sp">Standards referenced in this tool</h2>
+  <div data-bpsec="std" hidden>
+  <p class="lead">Standards referenced in this tool.</p>
   <div class="tscroll" id="standards-table-wrap"></div>
+  </div>
 </div>
 </section>
 
@@ -628,11 +651,14 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
 <div class="bp-wrap">
   <h2 class="h2">Real life, not a simulation</h2>
   <p class="lead">The 3D machine is a model. This footage shows an actual tensile test on a real bolt, pulled to failure on a real machine. Use it as a sanity check for what the model is approximating.</p>
+  <div class="rl"><div>
   <div class="vid"><iframe title="Tensile test of a stainless steel bolt" src="https://drive.google.com/file/d/13JIwnlyMTnZVGP3eJvr-CRqmmZcYQXTK/preview" allow="autoplay" allowfullscreen loading="lazy"></iframe></div>
   <p class="lead" style="margin-top:8px;text-align:center">If the video does not load here, <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">watch the original on YouTube</a>.</p>
+  </div><div>
 
-  <div class="bp-card" style="margin-top:14px"><div class="bp-t">Hardened washers in a real test</div><div class="bp-b">In a real tensile test a hardened washer is placed under the head of the bolt and another between the nut and the fixture. They spread the load over a larger, flat, hard surface so the head and nut bear evenly and do not dig into the fixture. The 3D model shows both washers.</div></div>
-  <div class="bp-card" style="margin-top:14px"><div class="bp-t">Credit</div><div class="bp-b">Credit to Todd Flessner's <i>Tensile Test Stainless Steel 1/2-13 Bolt DACC</i> video. Original video: <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">https://www.youtube.com/watch?v=SEVJFHVndTI</a></div></div>
+  <div class="bp-card"><div class="bp-t">Hardened washers in a real test</div><div class="bp-b">In a real tensile test a hardened washer is placed under the head of the bolt and another between the nut and the fixture. They spread the load over a larger, flat, hard surface so the head and nut bear evenly and do not dig into the fixture. The 3D model shows both washers.</div></div>
+  <div class="bp-card"><div class="bp-t">Credit</div><div class="bp-b">Credit to Todd Flessner's <i>Tensile Test Stainless Steel 1/2-13 Bolt DACC</i> video. Original video: <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">https://www.youtube.com/watch?v=SEVJFHVndTI</a></div></div>
+  </div></div>
 </div>
 </section>
 
@@ -640,7 +666,7 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
   <div class="modal-card">
     <button class="modal-x" id="sv-x" type="button" aria-label="Close 3D view">✕</button>
     <h3 id="sv-title"></h3>
-    <div class="sv-wrap"><div class="sv-stage" id="sv-stage"></div><button class="chip" id="sv-section" type="button" aria-pressed="false" hidden>Section view</button><div class="sv-legend" id="sv-legend" role="group" aria-label="Section hatching key" hidden><span class="sv-key"><i class="sv-sw bolt" aria-hidden="true"></i>Bolt</span><span class="sv-key"><i class="sv-sw nut" aria-hidden="true"></i>Nut</span></div></div>
+    <div class="sv-wrap"><div class="sv-stage" id="sv-stage"></div><button class="chip" id="sv-section" type="button" aria-pressed="false">Section view</button><div class="sv-legend" id="sv-legend" role="group" aria-label="Section view key" hidden><span class="sv-key"><i class="sv-sw bolt" aria-hidden="true"></i>Bolt</span><span class="sv-key"><i class="sv-sw nut" aria-hidden="true"></i>Nut</span><span class="sv-key">Grain size enlarged</span></div></div>
     <p class="sv-sec" id="sv-sec" hidden></p>
     <p class="sv-desc" id="sv-desc"></p>
     <div class="sv-nav"><button class="btn ghost" id="sv-prev" type="button">← Previous stage</button><span id="sv-count"></span><button class="btn ghost" id="sv-next" type="button">Next stage →</button></div>
@@ -668,12 +694,29 @@ html.fs-lock,html.fs-lock body{overflow:hidden}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){'use strict';
+/* MAP OF THIS SCRIPT (search for the heading)
+     material and grade data ...... grades, sizes, stages, colours
+     test model ................... one stress-strain curve per grade; everything derives from the test clock T
+     HUD / charts ................. side panel, live SVG chart, monitor chart
+     3D SCENE ..................... machine, fixtures (dims() sizes them), draw-call batching
+     thread and bolt surface ...... bolt, nut, head, fracture faces; assembleBolt() is shared by both viewers
+     CAMERA / PART LABELS
+     PAGES ........................ tabs, compare, best practices
+     3D STAGE VIEWER .............. thumbnails, viewer, metal section shader
+     GUIDED TOUR, STRESS-STRAIN CHART, TEST SEQUENCING, UI WIRING
+     FRAME LOOP ................... draws only when something on screen changed (see invalidate())
+   To redraw the 3D view after changing anything visible that the frame loop does not watch, call invalidate(). */
 /* clean copy of this page, taken before any setup runs, so the full screen button can reopen it as its own tab */
 let PAGE_SRC='';try{PAGE_SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;}catch(e){}
 if(typeof THREE==='undefined'){var f=document.getElementById('gl-fail');if(f)f.hidden=false;return;}
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const MM_PER_IN=25.4;
+/* write to the page only when the value differs, so an unchanged panel costs nothing */
+const setText=(el,v)=>{if(el.textContent!==v)el.textContent=v;};
+const setClass=(el,v)=>{if(el.getAttribute('class')!==v)el.setAttribute('class',v);};
+let needsDraw=true;
+const invalidate=()=>{needsDraw=true;};
 /* ---- material and grade data ----
    Steel: SAE J429 (yield/tensile at ≤ 3/4 in) and ISO 898-1 (Rp0.2 / ReL, Rm). Stainless: ISO 3506-1 and ASTM F593 (annealed).
    Titanium, brass and aluminum: typical handbook values. Ductility scales the elongation at fracture (about 24 x ductility, in %).
@@ -714,8 +757,11 @@ const GRADES={
   ]
 };
 const GLOBAL_MAX_SU=Math.max(...Object.values(GRADES).flatMap(arr=>arr.map(g=>g.Su)))*1.1;
+const gradeLists=new Map();
 function gradesFor(matKey){
-  return GRADES[matKey].filter(g=>g.system==='both'||g.system===units);
+  const key=matKey+units;let list=gradeLists.get(key);
+  if(!list){list=GRADES[matKey].filter(g=>g.system==='both'||g.system===units);gradeLists.set(key,list);}
+  return list;
 }
 /* Thread pitch by nominal size: each size uses the coarse pitch of the largest standard size at or below it
    (M7 -> 1.0, M9 -> 1.25, M11 -> 1.5). Metric uses ISO coarse pitches (mm); imperial uses UNC/UNF-coarse threads per inch. */
@@ -809,6 +855,11 @@ const DIA_MIN=1,DIA_MAX=36,DIA_STEP=0.5,GL_MIN=1,GL_MAX=200,GL_STEP=1,SPD_MIN=1,
 const DIA_STEP_IMP=0.125*MM_PER_IN,GL_STEP_IMP=0.25*MM_PER_IN,SPD_STEP_IMP=0.05*MM_PER_IN;
 
 const getG=()=>gradesFor(mat)[gradeIdx]||gradesFor(mat)[0];
+/* index of the grade with this name, or the closest strength when the other unit system does not list it */
+function matchGrade(list,g){
+  const i=list.findIndex(x=>x.label===g.label);if(i>=0)return i;
+  return list.reduce((best,x,j)=>Math.abs(x.Su-g.Su)<Math.abs(list[best].Su-g.Su)?j:best,0);
+}
 const getS=()=>({d:diameter,As:stressAreaFromDiameter(diameter)});
 function phase(t){for(const s of STAGES){if(t>=s.t0&&t<s.t1)return s.key;}return 'fracture';}
 function snapToUnitStep(mm,stepMetric,stepImperialIn,lo,hi){
@@ -893,7 +944,7 @@ function fillSelect(selId,items,sel){
     if(i===sel)o.selected=true;s.appendChild(o);
   });
 }
-function updateDiaUI(){$('dia-val').value=(units==='metric'?diameter:diameter/MM_PER_IN).toFixed(2);}
+function updateDiaUI(){$('dia-val').value=units==='metric'?diameter.toFixed(2):String(+(diameter/MM_PER_IN).toFixed(4));}
 function updateGlUI(){$('gl-val').value=(units==='metric'?gaugeLength:gaugeLength/MM_PER_IN).toFixed(2);}
 function updateSpdUI(){$('spd-val').value=(units==='metric'?testSpeed:testSpeed/MM_PER_IN).toFixed(2);}
 function updateUnitLabels(){
@@ -906,14 +957,14 @@ function updateInfo(){
   const g=getG();
   const ib=(k,l)=>`<button class="ib" type="button" data-spec="${k}" aria-label="What is ${l}?">i</button>`;
   const E=units==='metric'?g.E+' GPa':Math.round(g.E*145.038)+' ksi';
-  $('c-info').innerHTML=`Sy, Yield Strength ${fmtStress(g.Sy)}${ib('sy','yield strength')} · Su, Ultimate Tensile Strength (UTS) ${fmtStress(g.Su)}${ib('su','ultimate tensile strength')} · E ${E}${ib('e','stiffness')} · ${g.note}`;
+  $('c-info').innerHTML=`${g.note} · Yield, Sy <b>${fmtStress(g.Sy)}</b>${ib('sy','yield strength')} · Ultimate, Su <b>${fmtStress(g.Su)}</b>${ib('su','ultimate tensile strength')} · Stiffness, E <b>${E}</b>${ib('e','stiffness')}`;
 }
 function lockSpecControls(locked){
   ['c-mat','c-grade','dia-val','dia-minus','dia-plus','gl-val','gl-minus','gl-plus'].forEach(id=>{$(id).disabled=locked;});
 }
 function onSpecChange(){
   updateInfo();
-  if(typeof rebuildFixtures==='function')rebuildFixtures();
+  rebuildFixtures();
   refreshAll();
 }
 function stepDia(dir){
@@ -964,35 +1015,38 @@ function commitNumber(id,lo,hi,setter,uiFn,needsRebuild){
 const PILL={seating:['Seating',''],elastic:['Elastic — safe','g'],yield:['Yield — caution','w'],hardening:['Strain hardening','w'],
   necking:['Initial necking','r'],void:['Necking — void formation','r'],coalescence:['Necking — void coalescence','r'],
   crack:['Necking — crack propagation','r'],fracture:['FRACTURED','x']};
+let hudKey='';
 function refreshHUD(){
-  const d=derive(T);
-  const idle=!boltMounted;
-  const ph=d.ph;
-  $('v-force').textContent=fmtForce(idle?0:d.forceKN);
-  $('v-stress').textContent=fmtStress(idle?0:d.stress);
-  $('v-strain').textContent=(idle?0:d.strainPct).toFixed(2)+'%';
-  $('v-ext').textContent=fmtLen(idle?0:d.extMM,3);
+  const d=derive(T),idle=!boltMounted,ph=d.ph;
+  setText($('v-force'),fmtForce(idle?0:d.forceKN));
+  setText($('v-stress'),fmtStress(idle?0:d.stress));
+  setText($('v-strain'),(idle?0:d.strainPct).toFixed(2)+'%');
+  setText($('v-ext'),fmtLen(idle?0:d.extMM,3));
   const ypct=idle?0:Math.round(d.stress/d.g.Sy*100),upct=idle?0:Math.round(d.stress/d.g.Su*100);
-  $('v-pct').textContent=ypct+'%';$('v-uts').textContent=upct+'%';
-  $('v-peak').textContent=fmtForce(idle?0:d.peakKN);
-  $('v-pct').className=ph==='yield'||ph==='hardening'?'w':(ph==='elastic'||ph==='seating'||idle||d.broken)?'':'d';
-  $('v-uts').className=upct<70?'':upct<90?'w':'d';
-  const pill=$('v-pill');
-  if(idle){pill.textContent='No bolt mounted';pill.className='pill';}
-  else{const [lbl,cls]=PILL[ph];pill.innerHTML=(PHASE_ICON[ph]||'')+lbl;pill.className='pill'+(cls?' '+cls:'');}
-  $('warn-msg').className='warn'+(!idle&&T>=T_EL&&!d.broken?' on':'');
-  const st=STAGES.find(s=>s.key===ph)||STAGES[0];
-  $('st-title').textContent=idle?'Waiting for a specimen':st.title;
-  $('st-desc').textContent=idle?'Choose a material, grade, diameter and gauge length, then press Mount bolt. The bolt, with its two hardened washers, slides into the head holder and nut holder.':st.desc;
+  setText($('v-pct'),ypct+'%');setText($('v-uts'),upct+'%');
+  setText($('v-peak'),fmtForce(idle?0:d.peakKN));
+  setClass($('v-pct'),ph==='yield'||ph==='hardening'?'w':(ph==='elastic'||ph==='seating'||idle||d.broken)?'':'d');
+  setClass($('v-uts'),upct<70?'':upct<90?'w':'d');
+  setClass($('warn-msg'),'warn'+(!idle&&T>=T_EL&&!d.broken?' on':''));
   $('main-sl').value=T;
-  document.querySelectorAll('#stage-btn-row button').forEach(b=>{
-    const on=!idle&&b.dataset.stage===ph;
-    b.classList.toggle('act',on);
-    b.classList.toggle('past',!idle&&STAGES.findIndex(x=>x.key===b.dataset.stage)<STAGES.findIndex(x=>x.key===ph));
-    b.setAttribute('aria-current',on?'step':'false');
-    b.style.background=on?BOLTCOLORS[ph]:'';b.style.borderColor=on?BOLTCOLORS[ph]:'';
-  });
-  drawHUDChart();
+  const key=idle?'idle':ph;
+  if(key!==hudKey){                                   // stage name, description and buttons change only with the stage
+    hudKey=key;
+    const pill=$('v-pill');
+    if(idle){pill.textContent='No bolt mounted';pill.className='pill';}
+    else{const [lbl,cls]=PILL[ph];pill.innerHTML=(PHASE_ICON[ph]||'')+lbl;pill.className='pill'+(cls?' '+cls:'');}
+    const at=STAGES.findIndex(x=>x.key===ph),st=STAGES[Math.max(0,at)];
+    $('st-title').textContent=idle?'Waiting for a specimen':st.title;
+    $('st-desc').textContent=idle?'Choose a material, grade, diameter and gauge length, then press Mount bolt. The bolt, with its two hardened washers, slides into the head holder and nut holder.':st.desc;
+    [...$('stage-btn-row').children].forEach((b,i)=>{
+      const on=!idle&&i===at;
+      b.classList.toggle('act',on);
+      b.classList.toggle('past',!idle&&i<at);
+      b.setAttribute('aria-current',on?'step':'false');
+      b.style.background=b.style.borderColor=on?BOLTCOLORS[ph]:'';
+    });
+  }
+  drawSS(T);
   texDirty=true;
 }
 
@@ -1011,17 +1065,20 @@ function refreshSpec(){
     ['Washers','Hardened flat, head and nut',false],
   ];
   const warn=D.expectedKN>D.cap*0.95;
-  if(typeof updateSpeedRec==='function')updateSpeedRec();
-  $('spec').innerHTML=rows.map(([k,v,after])=>{
+  updateSpeedRec();
+  const html=rows.map(([k,v,after])=>{
     const wait=after&&!boltMounted;
     const cls=wait?' class="sb"':(k==='Load cell'&&warn?' class="w"':'');
     return `<dt>${k}</dt><dd${cls}>${wait?'Standby':v+(k==='Load cell'&&warn?' (near limit)':'')}</dd>`;
   }).join('');
+  if(html!==specHtml){specHtml=html;$('spec').innerHTML=html;}
 }
+let specHtml='';
 function updateNotice(){
+  $('app').classList.toggle('mounted',boltMounted);
   const n=$('notice');
-  if(boltMounted){n.textContent='Bolt mounted — specifications are locked. Click Remove bolt to change material, grade, diameter or gauge length.';n.className='notice ok';}
-  else{n.textContent='Set your material, grade, diameter and gauge length. The fixtures resize to suit the bolt. Then click Mount bolt.';n.className='notice';}
+  if(boltMounted){n.textContent='Bolt mounted and settings locked. Press Start test, or Remove bolt to change it.';n.className='notice ok';}
+  else{n.textContent='Step 1: choose a bolt. Step 2: Mount bolt. Step 3: Start test.';n.className='notice';}
 }
 function refreshAll(){refreshSpec();refreshHUD();updateButtons();}
 
@@ -1078,7 +1135,6 @@ function drawChart(ctx,x,y,w,h,o){
   }
   ctx.restore();
 }
-function drawHUDChart(){drawSS(T);}
 
 /* =====================================================================
    3D SCENE  (1 world unit = 1 mm, Y up, machine front faces +Z)
@@ -1111,7 +1167,7 @@ function dims(){
 }
 
 let renderer,scene,camera,GLOK=false,machine,moving,upperFixG,lowerFixG,fixDims=null;
-let bolt=null,boltRig=null,monTex,panTex,nameTex,lcTex=null;
+let bolt=null,monTex,panTex,nameTex,lcTex=null;
 const MAT={};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
@@ -1122,7 +1178,7 @@ function makeMaterials(){
   MAT.navy=S({color:0x1D3557,roughness:.5,metalness:.08});
   MAT.orange=S({color:0xE87722,roughness:.42,metalness:.15});
   MAT.dark=S({color:0x2a2f35,roughness:.5,metalness:.7});
-  MAT.hard=S({color:0x16191d,roughness:.42,metalness:.85});   // black-oxide hardened fixtures
+  MAT.hard=S({color:0x42474e,roughness:.38,metalness:.84,envMapIntensity:.75});   // ground, black-finished tool-steel fixtures
   MAT.steel=S({color:0x9aa3ab,roughness:.38,metalness:.9});
   MAT.chrome=S({color:0xe4e9ed,roughness:.16,metalness:1});
   MAT.plate=S({color:0x7a838b,roughness:.45,metalness:.85});
@@ -1130,12 +1186,10 @@ function makeMaterials(){
   MAT.rubber=S({color:0x0d0f11,roughness:.9,metalness:0});
   MAT.tape=S({color:0xf2c230,roughness:.8,metalness:0});
   MAT.red=S({color:0xd62828,roughness:.35,metalness:.1});
-  MAT.white=S({color:0xffffff,roughness:.5,metalness:0});
   MAT.cell=S({color:0x2c4f80,roughness:.34,metalness:.7});
   MAT.washer=S({color:0x7b848c,roughness:.42,metalness:.9});
-  MAT.zinc=S({color:0xb7c0c8,roughness:.4,metalness:.85,flatShading:true});
-  MAT.glass=new THREE.MeshStandardMaterial({color:0xdfeaf5,roughness:.06,metalness:0,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:.5});MAT.glass.color.convertSRGBToLinear();
-  MAT.fract=S({color:0xc8ced4,roughness:.9,metalness:.45,side:THREE.DoubleSide});
+  MAT.zinc=S({color:0xb7c0c8,roughness:.4,metalness:.85});   // nut and head take the bolt's finish
+  MAT.fract=S(FRACT_OPTS);
   MAT.bolt=S({color:0xbcc5cd,roughness:.34,metalness:.88});
   MAT.led=(c)=>{const m=new THREE.MeshBasicMaterial({color:c});m.color.convertSRGBToLinear();return m;};
   setupBoltShader(MAT.bolt);
@@ -1157,11 +1211,6 @@ function rbox(w,h,d,r,mat){
 function box(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);}
 function cyl(rt,rb,h,mat,seg){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||40),mat);}
 function put(m,x,y,z,parent,cast,recv){m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=!!recv;parent.add(m);return m;}
-function hexPrism(R,h,chamfer){
-  const c=chamfer||0.14;
-  const pts=[[0,0],[R*0.86,0],[R,h*c],[R,h*(1-c)],[R*0.86,h],[0,h]].map(p=>new THREE.Vector2(p[0],p[1]));
-  return new THREE.LatheGeometry(pts,6);
-}
 function washerGeometry(r,R,t){
   const c=Math.min(t*.18,(R-r)*.2);
   const pts=[[r,0],[R-c,0],[R,c],[R,t-c],[R-c,t],[r,t],[r,0]].map(p=>new THREE.Vector2(p[0],p[1]));
@@ -1187,6 +1236,35 @@ function clearGroup(g){
   }
 }
 
+/* one mesh per material instead of one per part: the same picture with far fewer draw calls.
+   Only plain, unnamed, untextured parts are merged; anything looked up or changed later stays separate. */
+function batch(group){
+  const bins=new Map();
+  for(const m of [...group.children]){
+    if(!m.isMesh||m.name||m.material.map||m.material.transparent)continue;
+    const key=m.material.uuid+m.castShadow+m.receiveShadow;
+    (bins.get(key)||bins.set(key,[]).get(key)).push(m);
+  }
+  bins.forEach(list=>{
+    if(list.length<2)return;
+    const pos=[],nor=[];
+    list.forEach(m=>{
+      m.updateMatrix();
+      const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+      g.applyMatrix4(m.matrix);
+      const p=g.attributes.position.array,n=g.attributes.normal.array;
+      for(let i=0;i<p.length;i++){pos.push(p[i]);nor.push(n[i]);}
+      g.dispose();m.geometry.dispose();group.remove(m);
+    });
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    const out=new THREE.Mesh(g,list[0].material);
+    out.castShadow=list[0].castShadow;out.receiveShadow=list[0].receiveShadow;
+    group.add(out);
+  });
+}
+
 /* ---- environment, lights ---- */
 function makeEnv(rd,sc){
   rd=rd||renderer;sc=sc||scene;
@@ -1203,8 +1281,14 @@ function makeEnv(rd,sc){
   [[40,12,0,40,8],[12,34,-42,12,20],[12,34,42,10,-14],[44,8,0,-6,-44],[18,10,22,30,-30]].forEach(([w,h,x,y,z])=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),lm);m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);
   });
-  sc.environment=pm.fromScene(es,0.04).texture;
+  /* dark flags between the softboxes: polished and machined metal only reads as metal when it has contrast to reflect */
+  const dk=new THREE.MeshBasicMaterial({color:new THREE.Color(.03,.035,.045),side:THREE.DoubleSide});
+  [[7,44,-30,4,32],[6,44,36,4,26],[10,30,-46,2,-6],[60,9,0,-20,40]].forEach(([w,h,x,y,z])=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),dk);m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m);
+  });
+  sc.environment=pm.fromScene(es,0.015).texture;
   pm.dispose();
+  es.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
 }
 let workLight=null;
 function makeLights(){
@@ -1294,7 +1378,7 @@ function buildMachine(){
   G.getObjectByName('panelScreen').material.map=panTex.t;
   G.getObjectByName('panelScreen').material.toneMapped=false;
   G.getObjectByName('panelScreen').material.needsUpdate=true;
-
+  batch(G);batch(moving);
 }
 
 /* ---- fixtures + load cell (rebuilt when the specimen changes) ---- */
@@ -1302,25 +1386,31 @@ function rebuildFixtures(){
   if(!GLOK)return;
   const D=fixDims=dims();
   clearGroup(upperFixG);clearGroup(lowerFixG);
-  if(lcTex){lcTex.t.dispose();lcTex=null;}
 
   // lower: base flange → rod → yoke that stops the nut
   put(cyl(D.rodR*1.7,D.rodR*1.7,14,MAT.dark,40),0,7,0,lowerFixG,true,false);
   put(cyl(D.rodR,D.rodR,D.y0-14,MAT.chrome,40),0,14+(D.y0-14)/2,0,lowerFixG,true,false);
   put(rbox(D.w,D.tb,D.wz,3,MAT.hard),0,D.y0+D.tb/2,0,lowerFixG,true,false);
   const legH=Y_SEAT+D.tw-(D.y0+D.tb);
-  [-1,1].forEach(s=>put(box(D.lw,legH+0.02,D.wz,MAT.hard),s*(D.w/2-D.lw/2),D.y0+D.tb+legH/2,0,lowerFixG,true,false));
+  [-1,1].forEach(s=>put(rbox(D.lw,legH+0.02,D.wz,1.6,MAT.hard),s*(D.w/2-D.lw/2),D.y0+D.tb+legH/2,0,lowerFixG,true,false));
   put(slotPlate(D.w,D.wz,D.tp,D.slot,MAT.hard),0,Y_SEAT+D.tw,0,lowerFixG,true,false);
 
   // upper: plate under the head, two side bars, top block, rod, load cell
   const yPlate=Y_SEAT+D.L-D.tw-D.tp;
   put(slotPlate(D.w,D.wz,D.tp,D.slot,MAT.hard),0,yPlate,0,upperFixG,true,false);
-  const barH=D.yTBt-D.tb-yPlate;
-  [-1,1].forEach(s=>put(box(D.lw,barH+0.02,D.wz,MAT.hard),s*(D.w/2-D.lw/2),yPlate+barH/2,0,upperFixG,true,false));
+  const barY=yPlate+D.tp,barH=D.yTBb-barY;                  // bars start above the plate: shared faces would flicker
+  [-1,1].forEach(s=>put(rbox(D.lw,barH+0.02,D.wz,1.6,MAT.hard),s*(D.w/2-D.lw/2),barY+barH/2,0,upperFixG,true,false));
   put(rbox(D.w,D.tb,D.wz,3,MAT.hard),0,D.yTBb+D.tb/2,0,upperFixG,true,false);
   put(cyl(D.rodR,D.rodR,D.rodLen,MAT.chrome,40),0,D.yTBt+D.rodLen/2,0,upperFixG,true,false);
   put(cyl(D.rodR*1.25,D.rodR*1.25,10,MAT.dark,40),0,D.yTBt+5,0,upperFixG,true,false);
   put(cyl(D.rodR*1.25,D.rodR*1.25,10,MAT.dark,40),0,D.yLCb-5,0,upperFixG,true,false);
+  // socket-head cap screws that hold the side bars to the end blocks
+  const sr=Math.min(D.tb*.24,D.lw*.34);
+  [[D.y0+D.tb/2,lowerFixG],[D.yTBb+D.tb/2,upperFixG]].forEach(([y,grp])=>[-1,1].forEach(s=>{
+    const x=s*(D.w/2-D.lw/2),z=D.wz/2;
+    put(cyl(sr,sr,sr*.5,MAT.steel,24),x,y,z+sr*.2,grp,false,false).rotation.x=Math.PI/2;
+    put(cyl(sr*.5,sr*.5,sr*.12,MAT.black,6),x,y,z+sr*.47,grp,false,false).rotation.x=Math.PI/2;
+  }));
   // load cell
   const yb=D.yLCb;
   put(cyl(D.rc*.8,D.rc*.8,14,MAT.steel,40),0,yb+7,0,upperFixG,true,false);
@@ -1328,23 +1418,25 @@ function rebuildFixtures(){
   put(cyl(D.rc*1.02,D.rc*1.02,9,MAT.orange,48),0,yb+14+(D.hLC-30)*.18,0,upperFixG,true,false);
   put(cyl(D.rc*1.25,D.rc*1.25,16,MAT.steel,48),0,Y_CROSS-8,0,upperFixG,true,false);
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;put(cyl(D.rc*.1,D.rc*.1,6,MAT.dark,10),Math.cos(a)*D.rc*1.1,Y_CROSS-19,Math.sin(a)*D.rc*1.1,upperFixG,false,false);}
-  lcTex=canvasTex(512,160);
+  if(!lcTex){lcTex=canvasTex(512,160);lcTex.mat=new THREE.MeshBasicMaterial({map:lcTex.t,toneMapped:false});}
   const c=lcTex.ctx;c.fillStyle='#0f2038';c.fillRect(0,0,512,160);
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
   c.font='700 74px Barlow Condensed,Arial Narrow,sans-serif';c.fillText(D.cap+' kN',256,66);
   c.font='500 28px Inter,sans-serif';c.fillStyle='#9fb6d6';c.fillText('LOAD CELL',256,128);
   lcTex.t.needsUpdate=true;
   const arc=1.4,ph=D.rc*arc*160/512;
-  const plate=new THREE.Mesh(new THREE.CylinderGeometry(D.rc+.5,D.rc+.5,ph,32,1,true,-arc/2,arc),new THREE.MeshBasicMaterial({map:lcTex.t,toneMapped:false}));
+  const plate=new THREE.Mesh(new THREE.CylinderGeometry(D.rc+.5,D.rc+.5,ph,32,1,true,-arc/2,arc),lcTex.mat);
   plate.position.set(0,yb+14+(D.hLC-30)*.6,0);upperFixG.add(plate);
   const cab=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     V(D.rc*.9,yb+D.hLC*.45,D.rc*.35),V(D.rc+40,yb+D.hLC*.5,-20),V(D.rc+110,Y_CROSS-30,-60),V(D.rc+190,Y_CROSS+2,-60)]),20,2.6,8),MAT.rubber);
   upperFixG.add(cab);
 
+  batch(upperFixG);batch(lowerFixG);
   drawNameplate();
+  shadowY=NaN;invalidate();
   if(bolt)buildBolt();           // keep the bolt in step if specs changed while it is mounted
-  if(typeof applyScene==='function')applyScene(0);
-  if(typeof refreshViewForSpec==='function')refreshViewForSpec();
+  applyScene(0);
+  refreshViewForSpec();
 }
 
 function drawNameplate(){
@@ -1360,7 +1452,7 @@ function drawNameplate(){
 
 /* ---- bolt (deformed in the vertex shader so a frame costs nothing) ---- */
 function makeBoltUniforms(){return{uL:{value:25},uStrain:{value:0},uElastic:{value:0},uBroken:{value:0},uCutLo:{value:1},uCutHi:{value:1.1},
-  uNeckY:{value:7},uNeckW:{value:3},uNeckDepth:{value:0},uMarkStep:{value:3},uMarkW:{value:.3}};}
+  uNeckY:{value:7},uNeckW:{value:3},uNeckDepth:{value:0},uGap:{value:0}};}
 const U=makeBoltUniforms();
 function setupBoltShader(mat,uni){
   uni=uni||U;
@@ -1369,7 +1461,7 @@ function setupBoltShader(mat,uni){
     sh.vertexShader=sh.vertexShader
       .replace('#include <common>',`#include <common>
         varying float vOrigY;
-        uniform float uL,uStrain,uElastic,uBroken,uCutLo,uNeckY,uNeckW,uNeckDepth;`)
+        uniform float uL,uStrain,uElastic,uBroken,uCutLo,uNeckY,uNeckW,uNeckDepth,uGap;`)
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vOrigY=position.y;
         float yc=clamp(position.y,0.0,uL);
@@ -1377,7 +1469,7 @@ function setupBoltShader(mat,uni){
         if(uBroken>0.5){
           float s2=1.0+uStrain-uElastic;
           if(position.y<=uCutLo+1e-4) ny=position.y+(s2-1.0)*yc;
-          else ny=uL*(1.0+uStrain)-(uL-position.y)*s2;
+          else ny=uL*(1.0+uStrain)-(uL-position.y)*s2+uGap;
         }
         transformed.y=ny;
         float q=(position.y-uNeckY)/uNeckW;
@@ -1385,21 +1477,36 @@ function setupBoltShader(mat,uni){
     sh.fragmentShader=sh.fragmentShader
       .replace('#include <common>',`#include <common>
         varying float vOrigY;
-        uniform float uL,uBroken,uCutLo,uCutHi,uMarkStep,uMarkW;`)
+        uniform float uBroken,uCutLo,uCutHi;`)
       .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
         if(uBroken>0.5&&vOrigY>uCutLo+1e-4&&vOrigY<uCutHi-1e-4) discard;`);
   };
 }
-function threadGeometry(rMaj,rMin,p,yBot,rows,dy,n){
-  const pos=new Float32Array((rows+1)*(n+1)*3);let o=0;
-  const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-  for(let j=0;j<=rows;j++){
-    const y=yBot+j*dy,ch=clamp((y-yBot)/(1.6*p),0,1);
-    for(let i=0;i<=n;i++){
-      const a=i/n*Math.PI*2;let f=(y/p-a/(Math.PI*2))%1;if(f<0)f+=1;
-      const r=(rMin+(rMaj-rMin)*sm(.12,.88,1-Math.abs(2*f-1)))*(0.8+0.2*ch);
-      pos[o++]=r*Math.cos(a);pos[o++]=y;pos[o++]=r*Math.sin(a);
-    }
+/* ---- thread and bolt surface ----
+   ISO 68-1 external thread, right hand: 60° flanks, flat crest P/8 wide, rounded root. The thread runs out into the
+   shank over two pitches and the point has a 45° chamfer. The section view's shader mirrors threadRadius(). */
+function threadRadius(T,y,a){
+  let f=(y/T.p+a/(Math.PI*2))%1;if(f<0)f+=1;
+  const u=Math.abs(f-.5);                                   // distance from the crest centre, in pitches
+  let k=u<.0625?0:u<.337?(u-.0625)/.354:1-8.43*(.5-u)*(.5-u);
+  k=Math.min(k,clamp((T.yTh-y)/(2*T.p),0,1));               // run-out
+  return Math.min(T.rMaj-(T.rMaj-T.rMin)*k,T.rEnd+(y-T.yTail));
+}
+function boltSpec(d,L,p){
+  const rMaj=d/2,rMin=Math.max(rMaj-0.6134*p,rMaj*0.5),m=0.8*d,k=0.65*d,tail=2.4*p+0.1*d;
+  const yTail=-(m+tail),yTh=0.55*L,n=clamp(Math.round(40+d*2),48,72);
+  /* mesh rows per pitch: fine threads on long bolts get fewer, which keeps the vertex count bounded */
+  const perPitch=clamp(120000/((yTh-yTail)/p*n),8,18),rows=Math.max(10,Math.ceil((yTh-yTail)/p*perPitch));
+  return{d,L,p,rMaj,rMin,m,k,n,yTail,yTh,rows,dy:(yTh-yTail)/rows,rEnd:rMin*.9,neckY:.38*L,w:Math.min(Math.max(.5*d,.02*L),.25*L)};
+}
+/* loft of rings from the point to the head: fine rows over the thread, coarser over the smooth shank */
+function boltGeometry(T){
+  const ys=[];for(let j=0;j<=T.rows;j++)ys.push(T.yTail+j*T.dy);
+  for(let j=1;j<=64;j++)ys.push(T.yTh+(T.L-T.yTh)*j/64);
+  const n=T.n,rows=ys.length-1,pos=new Float32Array((rows+1)*(n+1)*3);let o=0;
+  for(const y of ys)for(let i=0;i<=n;i++){
+    const a=i/n*Math.PI*2,r=threadRadius(T,y,a);
+    pos[o++]=r*Math.cos(a);pos[o++]=y;pos[o++]=r*Math.sin(a);
   }
   const idx=new Uint32Array(rows*n*6);let k=0;
   for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
@@ -1410,93 +1517,194 @@ function threadGeometry(rMaj,rMin,p,yBot,rows,dy,n){
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setIndex(new THREE.BufferAttribute(idx,1));
   g.computeVertexNormals();
-  const nr=g.attributes.normal;
+  const nr=g.attributes.normal.array;                       // join the normals across the seam
   for(let j=0;j<=rows;j++){
     const a=j*(n+1)*3,b=(j*(n+1)+n)*3;
-    const x=nr.array[a]+nr.array[b],y=nr.array[a+1]+nr.array[b+1],z=nr.array[a+2]+nr.array[b+2],l=Math.hypot(x,y,z)||1;
-    nr.array[a]=nr.array[b]=x/l;nr.array[a+1]=nr.array[b+1]=y/l;nr.array[a+2]=nr.array[b+2]=z/l;
+    const x=nr[a]+nr[b],y=nr[a+1]+nr[b+1],z=nr[a+2]+nr[b+2],l=Math.hypot(x,y,z)||1;
+    nr[a]=nr[b]=x/l;nr[a+1]=nr[b+1]=y/l;nr[a+2]=nr[b+2]=z/l;
   }
   return g;
 }
-function fractureCap(){
-  // cup-and-cone face: unit radius, centre raised; roughened for a fibrous look
-  const prof=[[1,0],[.86,.1],[.6,.24],[.3,.34],[0,.38]].map(p=>new THREE.Vector2(p[0],p[1]));
-  const g=new THREE.LatheGeometry(prof,28),pos=g.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const s=Math.sin(i*12.9898)*43758.5453,r=s-Math.floor(s);
-    pos.setY(i,pos.getY(i)+(r-.5)*.05);
+function pointFace(T){const g=new THREE.CircleGeometry(T.rEnd,T.n);g.rotateX(Math.PI/2);g.translate(0,T.yTail,0);return g;}
+/* ---- hex head and nut ----
+   A true hexagonal prism with 30° chamfers, so the chamfer meets each flat in the arc you see on a real fastener.
+   a = half the width across flats (flats face ±x), rIn = bore radius (0 = solid). */
+function hexGeometry(a,h,chamTop,chamBot,rIn){
+  const pos=[],nor=[],r0=a*.95,tan30=Math.tan(Math.PI/6),SEG=14,csk=rIn*1.07;
+  const v=new THREE.Vector3(),e=new THREE.Vector3(),fn=new THREE.Vector3();
+  const tri=(p,q,r)=>{                                      // each corner is [position, normal]; winding is fixed to face the normal
+    v.fromArray(q[0]).sub(fn.fromArray(p[0]));e.fromArray(r[0]).sub(fn);v.cross(e);
+    const list=v.dot(e.fromArray(p[1]))<0?[p,r,q]:[p,q,r];
+    list.forEach(c=>{pos.push(...c[0]);nor.push(...c[1]);});
+  };
+  const quad=(p,q,r,s)=>{tri(p,q,r);tri(p,r,s);};
+  const at=(t,r,y)=>[r*Math.cos(t),y,r*Math.sin(t)];
+  const radial=(t,ny,sr)=>{const l=Math.hypot(1,ny);return[sr*Math.cos(t)/l,ny/l,sr*Math.sin(t)/l];};
+  for(let f=0;f<6;f++){
+    const c=f*Math.PI/3,flat=[Math.cos(c),0,Math.sin(c)];
+    for(let i=0;i<SEG;i++){
+      const t=[-1,1].map((_,j)=>c-Math.PI/6+(i+j)/SEG*Math.PI/3);
+      const R=t.map(x=>a/Math.cos(x-c)),drop=R.map(r=>Math.max(0,r-r0)*tan30);
+      const yt=drop.map(d=>h-(chamTop?d:0)),yb=drop.map(d=>chamBot?d:0);
+      quad([at(t[0],R[0],yb[0]),flat],[at(t[1],R[1],yb[1]),flat],[at(t[1],R[1],yt[1]),flat],[at(t[0],R[0],yt[0]),flat]);
+      [[chamTop,yt,h,1],[chamBot,yb,0,-1]].forEach(([cham,ye,yf,s])=>{
+        const up=[0,s,0],Ro=R.map(r=>cham?Math.min(r,r0):r);
+        if(cham)quad([at(t[0],R[0],ye[0]),radial(t[0],s*1.732,1)],[at(t[1],R[1],ye[1]),radial(t[1],s*1.732,1)],
+          [at(t[1],Ro[1],yf),radial(t[1],s*1.732,1)],[at(t[0],Ro[0],yf),radial(t[0],s*1.732,1)]);
+        const ri=rIn?csk:0;
+        quad([at(t[0],Ro[0],yf),up],[at(t[1],Ro[1],yf),up],[at(t[1],ri,yf),up],[at(t[0],ri,yf),up]);
+        if(rIn){const yc=yf-s*(csk-rIn),nA=x=>radial(x,s,-1);        // countersink
+          quad([at(t[0],csk,yf),nA(t[0])],[at(t[1],csk,yf),nA(t[1])],[at(t[1],rIn,yc),nA(t[1])],[at(t[0],rIn,yc),nA(t[0])]);}
+      });
+      if(rIn){const y0=csk-rIn,y1=h-(csk-rIn),ni=x=>radial(x,0,-1);
+        quad([at(t[0],rIn,y0),ni(t[0])],[at(t[1],rIn,y0),ni(t[1])],[at(t[1],rIn,y1),ni(t[1])],[at(t[0],rIn,y1),ni(t[0])]);}
+    }
   }
-  g.computeVertexNormals();return g;
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  return g;
+}
+/* ---- grade marking stamped on the head, as on a real fastener ---- */
+const markCache=new Map();
+function headMarking(label){
+  let m=markCache.get(label);if(m)return m;
+  const t=canvasTex(256,256),c=t.ctx;
+  const lines=label==='SAE Grade 5'?3:label==='SAE Grade 8'?6:0;
+  const iso=/^ISO (.+)$/.exec(label),inox=/^(A[24]-\d\d)$/.exec(label);
+  const text=iso?iso[1]:inox?inox[1]:label==='F593'?'F593':/Ti/.test(label)?'Ti':'';
+  for(const [off,col] of [[3,'rgba(255,255,255,.55)'],[0,'rgba(20,24,28,.8)']]){    // highlight then shadow: reads as stamped
+    c.save();c.translate(128+off,128+off);c.strokeStyle=c.fillStyle=col;c.lineCap='round';c.lineWidth=15;
+    for(let i=0;i<lines;i++){const q=i/lines*Math.PI*2-Math.PI/2;c.beginPath();c.moveTo(Math.cos(q)*52,Math.sin(q)*52);c.lineTo(Math.cos(q)*104,Math.sin(q)*104);c.stroke();}
+    c.textAlign='center';c.textBaseline='middle';c.font=`700 ${text.length>3?74:96}px 'Barlow Condensed',Arial Narrow,sans-serif`;c.fillText(text,0,4);
+    c.restore();
+  }
+  t.t.needsUpdate=true;
+  m=new THREE.MeshBasicMaterial({map:t.t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  markCache.set(label,m);return m;
+}
+function markingMesh(label,a,y,mat){
+  const g=new THREE.CircleGeometry(a*.86,40);g.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(g,mat||headMarking(label));mesh.position.y=y+a*.004;return mesh;
+}
+/* ---- fracture surfaces: cup and cone ----
+   Built from the very ring where the bolt parts, so the rim seals to the thread. Both halves use one height field,
+   so they are true mates: a slanted shear lip around a rough, dull, fibrous centre. */
+const FRACT_OPTS={color:0xc3c7cb,roughness:.72,metalness:.6,flatShading:true,vertexColors:true,side:THREE.DoubleSide};
+function fractureSurface(T,y,depth,duct){
+  const n=T.n,K=14,pos=[],col=[],idx=[];
+  const hash=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v);};
+  const neck=1-depth*Math.exp(-Math.pow((y-T.neckY)/T.w,2)),lip=.16+.2*duct,sm=x=>x*x*(3-2*x);
+  const rim=[];for(let i=0;i<=n;i++)rim.push(threadRadius(T,y,i/n*Math.PI*2)*neck);
+  const R=rim.reduce((a,b)=>a+b,0)/rim.length;
+  for(let j=0;j<=K;j++){
+    const t=1-j/K;
+    for(let i=0;i<=n;i++){
+      const ii=i%n,a=i/n*Math.PI*2,r=rim[i]*t,edge=clamp((1-t)/.3,0,1),core=clamp((.72-t)/.12,0,1);
+      const rough=j&&j<K?(hash(ii,j)-.5)*(.05+.09*core):0;
+      const h=R*(lip*sm(edge)*(1+.18*Math.sin(3*a+1.7)*edge*(1-core))-.07*core*(1-t)+rough);
+      pos.push(r*Math.cos(a),h,r*Math.sin(a));
+      const g=(core?.34+.3*hash(ii+7,j):.78+.2*hash(ii+3,j))*(j?1:1.1);
+      col.push(g,g,g*1.02);
+    }
+  }
+  for(let j=0;j<K;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+/* the two rings of the thread mesh that part at the neck */
+function cutRows(T){const j=Math.round((T.neckY-T.yTail)/T.dy);return[T.yTail+j*T.dy,T.yTail+(j+1)*T.dy];}
+/* bolt, nut, head and both fracture faces, posed by the uniforms in uni. Used by the machine and the stage viewer. */
+function assembleBolt(S,grade,uni,mats){
+  const a=.75*S.d,rig=new THREE.Group();
+  const add=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y||0;rig.add(o);return o;};
+  add(boltGeometry(S),mats.bolt);
+  add(pointFace(S),mats.bolt);
+  add(hexGeometry(a,S.m,true,true,S.rMaj*1.012),mats.hex,-S.m);
+  const head=add(hexGeometry(a,S.k,true,false,0),mats.hex,S.L);
+  head.add(markingMesh(grade.label,a,S.k,mats.mark));
+  const [cutLo,cutHi]=cutRows(S),depth=neckDepth(grade,FRACTURE_T),duct=grade.ductility||1;
+  const capLo=add(fractureSurface(S,cutLo,depth,duct),mats.fract),capHi=add(fractureSurface(S,cutHi,depth,duct),mats.fract);
+  capLo.visible=capHi.visible=false;
+  uni.uL.value=S.L;uni.uNeckY.value=S.neckY;uni.uNeckW.value=S.w;uni.uCutLo.value=cutLo;uni.uCutHi.value=cutHi;
+  return{rig,head,capLo,capHi,cutLo,cutHi,L:S.L,d:S.d};
+}
+/* stretch, neck and break of an assembled bolt; returns how far the two halves have run apart */
+function poseBolt(parts,uni,strain,elastic,depth,t){
+  const broken=t>=FRACTURE_T,gap=broken?breakGap(parts.d,t):0,L=parts.L;
+  uni.uStrain.value=strain;uni.uElastic.value=elastic;uni.uBroken.value=broken?1:0;uni.uNeckDepth.value=depth;uni.uGap.value=gap;
+  parts.head.position.y=L*(1+strain)+gap;
+  parts.capLo.visible=parts.capHi.visible=broken;
+  if(broken){
+    const s2=1+strain-elastic;
+    parts.capLo.position.y=parts.cutLo*s2;
+    parts.capHi.position.y=L*(1+strain)-(L-parts.cutHi)*s2+gap;
+  }
+  return gap;
+}
+/* typical supplied finish for each material and grade (appearance only) */
+function finishFor(matKey,label){
+  if(matKey==='stainless')return{color:0xcfccc6,roughness:.27,metalness:.95};
+  if(matKey==='titanium')return{color:0x9f988e,roughness:.4,metalness:.85};
+  if(matKey==='brass')return{color:0xcdab55,roughness:.3,metalness:.95};
+  if(matKey==='aluminum')return{color:0xc9ccce,roughness:.5,metalness:.8};
+  const F={'SAE Grade 8':[0xbba86a,.34],'ISO 8.8':[0x8d9298,.42],'ISO 10.9':[0x686d73,.44],'ISO 12.9':[0x43474d,.38]}[label]||[0xbcc5cd,.34];
+  return{color:F[0],roughness:F[1],metalness:.88};
 }
 function disposeBolt(){
-  if(boltRig){boltRig.parent&&boltRig.parent.remove(boltRig);boltRig.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  boltRig=null;bolt=null;
+  if(!bolt)return;
+  scene.remove(bolt.rig);bolt.rig.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  bolt=null;invalidate();
 }
 function buildBolt(){
   const keepOffset=bolt?bolt.mountOffset:1;
   disposeBolt();
-  const D=dims(),d=D.d,L=D.L,rMaj=d/2,rMin=Math.max(rMaj-0.6134*D.p,rMaj*0.5);
-  const yTail=-(D.m+D.tail),yTh=0.55*L,neckY=0.38*L;
-  let rows=Math.max(10,Math.ceil((yTh-yTail)/(D.p/14)));rows=Math.min(rows,6000);
-  const dy=(yTh-yTail)/rows,n=clamp(Math.round(14+d*1.6),20,56);
-  const rig=new THREE.Group();rig.position.set(0,Y_SEAT,0);
-  const add=(geo,mat,y)=>{const m=new THREE.Mesh(geo,mat);m.position.y=y||0;rig.add(m);return m;};
-  add(threadGeometry(rMaj,rMin,D.p,yTail,rows,dy,n),MAT.bolt);
-  const sg=new THREE.CylinderGeometry(rMaj,rMaj,L-yTh,n,1,true);sg.translate(0,(yTh+L)/2,0);
-  add(sg,MAT.bolt);
-  const cg=new THREE.CircleGeometry(rMin*.8,n);cg.rotateX(Math.PI/2);cg.translate(0,yTail,0);add(cg,MAT.bolt);
-  const nutG=hexPrism(0.866*d,D.m,.12);nutG.translate(0,-D.m,0);add(nutG,MAT.zinc);
-  const head=add(hexPrism(0.866*d,D.k,.12),MAT.zinc,L);
-  add(washerGeometry(D.wid/2,D.wod/2,D.tw),MAT.washer,0);                 // between the nut and the lower plate
-  const wHi=add(washerGeometry(D.wid/2,D.wod/2,D.tw),MAT.washer,L-D.tw);  // under the head
-  const capLo=add(fractureCap(),MAT.fract,0),capHi=add(fractureCap(),MAT.fract,0);
-  capLo.visible=capHi.visible=false;
-  const jc=Math.round((neckY-yTail)/dy);
-  U.uL.value=L;U.uNeckY.value=neckY;U.uNeckW.value=Math.min(Math.max(.5*d,.02*L),.25*L);
-  U.uCutLo.value=yTail+jc*dy;U.uCutHi.value=yTail+(jc+1)*dy;
-  U.uMarkStep.value=L/8;U.uMarkW.value=Math.max(L/8*.12,d*.08);
-  rig.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-  scene.add(rig);boltRig=rig;
-  bolt={rig,head,wHi,capLo,capHi,rMaj,rMin,L,d,neckY,w:U.uNeckW.value,cutLo:U.uCutLo.value,cutHi:U.uCutHi.value,mountOffset:keepOffset};
-  rig.visible=boltMounted;
+  const D=dims(),L=D.L,g=getG(),fin=finishFor(mat,g.label);
+  [MAT.bolt,MAT.zinc].forEach(m=>{m.color.setHex(fin.color).convertSRGBToLinear();m.roughness=fin.roughness;m.metalness=fin.metalness;});
+  baseBolt.copy(MAT.bolt.color);
+  const parts=assembleBolt(boltSpec(D.d,L,D.p),g,U,{bolt:MAT.bolt,hex:MAT.zinc,fract:MAT.fract});
+  const rig=parts.rig;rig.position.set(0,Y_SEAT,0);
+  const washer=y=>{const o=new THREE.Mesh(washerGeometry(D.wid/2,D.wod/2,D.tw),MAT.washer);o.position.y=y;rig.add(o);return o;};
+  washer(0);                                                  // between the nut and the lower plate
+  parts.wHi=washer(L-D.tw);                                   // under the head
+  rig.traverse(o=>{o.frustumCulled=false;});                  // the shader moves vertices, so bounding boxes lag behind
+  scene.add(rig);
+  parts.mountOffset=keepOffset;rig.visible=boltMounted;
+  bolt=parts;invalidate();
 }
 
 /* ---- apply the test state (T) to every moving part ---- */
-const tmpC=new THREE.Color(),baseBolt=new THREE.Color(0xbcc5cd).convertSRGBToLinear();
-let freezeBolt=false,frozenT=0,shake=0,shakeT=0,showStress=true;
+/* after the break the crosshead runs on a little before the machine stops, which opens the two halves */
+const breakGap=(d,t)=>t<FRACTURE_T?0:d*.3*clamp((t-FRACTURE_T)/(RUN_END_T-FRACTURE_T),0,1);
+const tmpC=new THREE.Color(),baseBolt=new THREE.Color(),hotC=new THREE.Color();
+const PHASE_COLOR=Object.fromEntries(Object.entries(BOLTCOLORS).map(([k,v])=>[k,new THREE.Color(v).convertSRGBToLinear()]));
+const NECKING=['necking','void','coalescence','crack'];
+let freezeBolt=false,frozenT=0,showStress=true;
+/* move a colour toward its target, and land on it exactly so the scene can come to rest */
+function easeColor(c,to,k){
+  c.lerp(to,k);
+  if(Math.abs(c.r-to.r)+Math.abs(c.g-to.g)+Math.abs(c.b-to.b)<.003)c.copy(to);
+}
 function applyScene(dt){
   if(!GLOK||!fixDims)return;
   const D=fixDims,L=D.L,g=getG(),c=getCurve();
-  const tb=freezeBolt?frozenT:T,tEff=Math.min(tb,FRACTURE_T);
-  const epsVis=visStrain(c,tEff,EXAG);
-  const epsC=visStrain(c,T,EXAG);
-  moving.position.y=L*epsC+Math.sin(shakeT*55)*shake*Math.min(2.5,.6+L*.03);
+  moving.position.y=L*visStrain(c,T,EXAG)+breakGap(D.d,T);
   if(!bolt)return;
-  const broken=tb>=FRACTURE_T,ph=phase(tb);
-  const epsElVis=c.at(FRACTURE_T).sig/c.E*EXAG;      // elastic part that springs back when the bolt breaks
-  U.uStrain.value=epsVis;U.uElastic.value=epsElVis;U.uBroken.value=broken?1:0;
-  U.uNeckDepth.value=neckDepth(g,tEff);
-  bolt.head.position.y=L*(1+epsVis);
-  if(bolt.wHi)bolt.wHi.position.y=L*(1+epsVis)-D.tw;
-  // fracture faces
-  const rc=(bolt.rMin+(bolt.rMaj-bolt.rMin)*0.15)*(1-U.uNeckDepth.value*Math.exp(-Math.pow((bolt.cutLo-bolt.neckY)/bolt.w,2)));
-  const s2=1+epsVis-epsElVis;
-  bolt.capLo.visible=bolt.capHi.visible=broken;
-  if(broken){
-    bolt.capLo.position.y=bolt.cutLo*s2;
-    bolt.capHi.position.y=L*(1+epsVis)-(L-bolt.cutHi)*s2;
-    [bolt.capLo,bolt.capHi].forEach(c=>c.scale.set(rc,rc*1.2,rc));
-  }
+  const tb=freezeBolt?frozenT:T,tEff=Math.min(tb,FRACTURE_T),ph=phase(tb),strain=visStrain(c,tEff,EXAG);
+  poseBolt(bolt,U,strain,c.at(FRACTURE_T).sig/c.E*EXAG,neckDepth(g,tEff),tb);   // elastic part springs back at the break
+  bolt.wHi.position.y=bolt.head.position.y-D.tw;
   // stress colour overlay (as in the 2D simulator)
   const tint=showStress?(ph==='seating'?.3:ph==='fracture'?.5:.62):0;
-  tmpC.copy(baseBolt).lerp(new THREE.Color(BOLTCOLORS[ph]||'#9aabb8').convertSRGBToLinear(),tint);
-  const k=dt>0?1-Math.exp(-dt*10):1;
-  MAT.bolt.color.lerp(tmpC,k);
-  const hot=showStress&&['necking','void','coalescence','crack'].includes(ph)?.16:0;
-  MAT.bolt.emissive.setRGB(hot*.9,hot*.1,hot*.1);
+  tmpC.copy(baseBolt).lerp(PHASE_COLOR[ph],tint);
+  const k=dt>0?1-Math.exp(-dt*10):1,hot=showStress&&NECKING.includes(ph)?.16:0;
+  easeColor(MAT.bolt.color,tmpC,k);
+  easeColor(MAT.bolt.emissive,hotC.setRGB(hot*.9,hot*.1,hot*.1),k);
   // mount / unmount slide along Z
-  boltRig.position.z=bolt.mountOffset*(D.w*1.5+190);
-  boltRig.visible=bolt.mountOffset<.995;
+  bolt.rig.position.z=bolt.mountOffset*(D.w*1.5+190);
+  bolt.rig.visible=bolt.mountOffset<.995;
 }
 
 /* ---- base display + PC monitor textures ---- */
@@ -1518,10 +1726,11 @@ function drawDisplays(){
   c.font='500 22px Inter,sans-serif';c.fillStyle='#4fbf78';c.fillText('LOAD',20,92);c.fillText('EXTENSION',20,196);
   c.fillStyle='#7dffa6';c.textAlign='right';
   c.font='700 92px Barlow Condensed,Arial Narrow,sans-serif';
-  c.fillText((idle?0:d.forceKN).toFixed(2),400,134);
-  c.font='600 34px Barlow Condensed,Arial Narrow,sans-serif';c.fillText('kN',490,150);
-  c.font='700 58px Barlow Condensed,Arial Narrow,sans-serif';c.fillText((idle?0:d.extMM).toFixed(3),400,238);
-  c.font='600 28px Barlow Condensed,Arial Narrow,sans-serif';c.fillText('mm',490,244);
+  const im=units==='imperial',kN=idle?0:d.forceKN,mm=idle?0:d.extMM;
+  c.fillText(im?String(Math.round(kN*224.809)):kN.toFixed(2),400,134);
+  c.font='600 34px Barlow Condensed,Arial Narrow,sans-serif';c.fillText(im?'lbf':'kN',490,150);
+  c.font='700 58px Barlow Condensed,Arial Narrow,sans-serif';c.fillText(im?(mm/MM_PER_IN).toFixed(4):mm.toFixed(3),400,238);
+  c.font='600 28px Barlow Condensed,Arial Narrow,sans-serif';c.fillText(im?'in':'mm',490,244);
   panTex.t.needsUpdate=true;
 
   const m=monTex.ctx,W=1024,H=608;
@@ -1542,11 +1751,11 @@ function drawDisplays(){
   });
   monTex.t.needsUpdate=true;
 
-  const on=(n,c1)=>{const o=machine.getObjectByName(n);if(o)o.material.color.setHex(c1).convertSRGBToLinear();};
+  const on=(n,c1)=>{machine.getObjectByName(n).material.color.setHex(c1).convertSRGBToLinear();};
   on('led-ready',boltMounted&&!running&&T<FRACTURE_T?0x34d058:0x2a3138);
   on('led-run',running?0xffb020:0x2a3138);
   on('led-stop',boltMounted&&T>=FRACTURE_T?0xff3b30:0x2a3138);
-  texDirty=false;
+  texDirty=false;invalidate();
 }
 
 /* =====================================================================
@@ -1594,6 +1803,11 @@ function updateCamera(dt){
   }
   cam.target.lerp(goal.target,k);
   cam.r+=(goal.r-cam.r)*k;cam.theta+=(goal.theta-cam.theta)*k;cam.phi+=(goal.phi-cam.phi)*k;
+  // settle exactly, so an idle view stops redrawing
+  if(Math.abs(goal.r-cam.r)<goal.r*2e-4)cam.r=goal.r;
+  if(Math.abs(goal.theta-cam.theta)<2e-4)cam.theta=goal.theta;
+  if(Math.abs(goal.phi-cam.phi)<2e-4)cam.phi=goal.phi;
+  if(cam.target.distanceToSquared(goal.target)<goal.r*goal.r*1e-9)cam.target.copy(goal.target);
   const sp=Math.sin(cam.phi);
   camera.position.set(cam.target.x+cam.r*sp*Math.sin(cam.theta),cam.target.y+cam.r*Math.cos(cam.phi),cam.target.z+cam.r*sp*Math.cos(cam.theta));
   camera.near=clamp(cam.r*.012,.3,60);camera.far=cam.r*4+9000;
@@ -1601,12 +1815,24 @@ function updateCamera(dt){
   camera.updateMatrixWorld();
   if(workLight){const f=clamp(1-(cam.r-100)/1500,0,1);workLight.intensity=.5+1.1*f;}
 }
+/* sharpness: at most 2x and about 4 million pixels; lowered (never raised, so it cannot oscillate) on a slow GPU */
+let viewW=0,viewH=0,quality=1,slowSum=0,slowN=0;
 function resize(){
   const st=$('stage'),w=st.clientWidth,h=st.clientHeight;
   if(!w||!h)return;
+  viewW=w;viewH=h;
+  renderer.setPixelRatio(Math.max(.75,Math.min(window.devicePixelRatio||1,2,Math.sqrt(4e6/(w*h)))*quality));
   renderer.setSize(w,h,false);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   if(viewName&&!userMoved&&fixDims)setView(viewName);
+  updateCamera(0);                      // place the camera first: before the first frame it is still at the origin
+  renderer.render(scene,camera);        // setSize clears the canvas: redraw before the browser paints, or it blinks
+  invalidate();
+}
+function watchSpeed(ms){
+  slowSum+=Math.min(ms,100);if(++slowN<45)return;
+  const avg=slowSum/slowN;slowSum=slowN=0;
+  if(avg>28&&renderer.getPixelRatio()>.76){quality*=.8;resize();}
 }
 function initControls(){
   const cv=$('gl'),pts=new Map();let lastD=0,lastMid=null;
@@ -1677,9 +1903,9 @@ const PARTS=[
   {id:'lowfix',n:'Lower fixture (nut holder)',rng:[110,1500],pos:()=>[fixDims.w/2+4,Y_SEAT-fixDims.m*.5,fixDims.wz/2],fr:()=>presetForFocus('low'),
     d:'A strong steel frame fixed to the base. The nut presses, through a hardened washer, against its slotted plate and holds the bolt still while it is pulled. Standards ask for some bare thread below the smooth part of the bolt (at least one bolt diameter in ISO 898-1), so the test measures the bolt itself.'},
   {id:'bolt',n:'Test specimen',rng:[260,1500],bolt:true,pos:()=>[fixDims.d/2+2,Y_SEAT+fixDims.L*.5+moving.position.y*.5,fixDims.d/2],fr:()=>presetForFocus('specimen'),
-    d:'The bolt under test. The shank stretches as the pull increases, and the neck forms at the first engaged thread.'},
-  {id:'neck',n:'Neck at first thread',rng:[20,260],bolt:true,pos:()=>[fixDims.d/2+1,Y_SEAT+fixDims.L*.38+moving.position.y*.38,fixDims.d/2],
-    d:'After its peak strength, the bolt thins here, at the first thread inside the nut where the strain is greatest, and finally breaks.'},
+    d:'The bolt under test. The shank stretches as the pull increases, and the neck forms in the exposed thread above the nut.'},
+  {id:'neck',n:'Neck in the thread',rng:[20,260],bolt:true,pos:()=>[fixDims.d/2+1,Y_SEAT+fixDims.L*.38+moving.position.y*.38,fixDims.d/2],
+    d:'After its peak strength, the bolt thins here, in the exposed thread where the metal area is smallest, and finally breaks.'},
   {id:'wlo',n:'Hardened washer (nut side)',rng:[20,170],bolt:true,pos:()=>[fixDims.wod*.5+1,Y_SEAT+fixDims.tw*.5,fixDims.wod*.3],
     d:'A hardened flat washer sits between the nut and the lower plate. It spreads the clamp load over a wider, flat, hard surface so the nut does not dig into the plate and the bearing face stays square while the bolt is pulled.'},
   {id:'whi',n:'Hardened washer (head side)',rng:[20,170],bolt:true,pos:()=>[fixDims.wod*.5+1,Y_SEAT+fixDims.L+moving.position.y-fixDims.tw*.5,fixDims.wod*.3],
@@ -1702,11 +1928,11 @@ function buildLabels(){
   const host=$('labels');host.innerHTML='';
   labelEls=PARTS.map(p=>{
     const b=document.createElement('button');b.type='button';b.className='lbl hide';b.innerHTML='<i></i>'+p.n;
-    b.addEventListener('click',e=>{e.stopPropagation();focusPart(p,b);});
-    host.appendChild(b);return{p,b,w:0};
+    b.addEventListener('click',e=>{e.stopPropagation();focusPart(p);});
+    host.appendChild(b);return{p,b,vis:null,at:''};
   });
 }
-function focusPart(p,b){
+function focusPart(p){
   $('pc-t').textContent=p.n;$('pc-b').textContent=p.d;$('partcard').hidden=false;
   labelEls.forEach(l=>l.b.classList.toggle('on',l.p===p));
   if(p.fr){
@@ -1716,7 +1942,7 @@ function focusPart(p,b){
 }
 const _v=new THREE.Vector3();
 function updateLabels(){
-  const host=$('labels'),W=host.clientWidth,H=host.clientHeight,show=labelsOn&&fixDims;
+  const W=viewW,H=viewH,show=labelsOn&&fixDims;
   for(const l of labelEls){
     const p=l.p;let vis=show&&cam.r>=p.rng[0]&&cam.r<=p.rng[1]&&(!p.bolt||boltMounted);
     if(vis){
@@ -1725,11 +1951,10 @@ function updateLabels(){
       else{
         const x=(_v.x*.5+.5)*W,y=(-_v.y*.5+.5)*H;
         if(x<-20||x>W+20||y<-20||y>H+20)vis=false;
-        else l.b.style.transform=`translate(${Math.round(x-9)}px,${Math.round(y-11)}px)`;
+        else{const at=`translate(${Math.round(x-9)}px,${Math.round(y-11)}px)`;if(at!==l.at)l.b.style.transform=l.at=at;}
       }
     }
-    l.b.classList.toggle('hide',!vis);
-    l.b.tabIndex=vis?0:-1;
+    if(vis!==l.vis){l.vis=vis;l.b.classList.toggle('hide',!vis);l.b.tabIndex=vis?0:-1;}
   }
 }
 let labelsOn=true;
@@ -1751,7 +1976,7 @@ function swTab(id){
   if(!TABS.includes(id))return;
   if(tab==='sim'&&id!=='sim'&&running){running=false;paused=true;hudDirty=true;}
   tab=id;
-  if(id==='bp')ensureStageThumbs();                                   // render the 3D thumbnails before the panel is revealed, so nothing flashes
+  if(id==='bp')ensureStageThumbs();
   TABS.forEach(x=>{
     const t=$('tab-'+x),p=$('tc-'+x),on=x===id;
     t.classList.toggle('on',on);t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;p.hidden=!on;
@@ -1762,16 +1987,20 @@ function swTab(id){
   if(id==='cmp'){[[cmpA,'cmpA'],[cmpB,'cmpB']].forEach(([st,p])=>{if(!st.glTouched){st.gl=gaugeLength;cmpGlUI(p,st);}});updateCmp();}
   if(id==='bp')updateSpeedRec();
   if(id!=='sim'){const p=$('tc-'+id);if(p)p.scrollTop=0;}
-  else{hudDirty=true;}
+  else{hudDirty=true;invalidate();}
 }
 
-/* ---- stage table (Best practices) ---- */
-function buildStageTable(){
-  const rows=STAGES.map(s=>`<tr class="${s.warn?'stage-row-warn':''}"><td class="stage-icon-cell"><button type="button" class="stage-3d" data-stage="${s.key}" aria-label="Open 3D view: ${s.title}"><span class="s3d-fig"></span><span class="s3d-tag">View in 3D</span></button></td>
-    <td class="stage-name"><span class="sn">${PHASE_ICON[s.key]||''}${s.title}${s.warn?'<span class="stage-warn-badge">Permanent</span>':''}</span></td>
-    <td class="stage-desc">${s.desc}</td></tr>`).join('');
-  $('stage-table-wrap').innerHTML=`<table class="stage-table"><thead><tr><th>Specimen in 3D</th><th>Stage</th><th>What is happening</th></tr></thead><tbody>${rows}</tbody></table>`;
-  $('stage-table-wrap').querySelectorAll('.stage-3d').forEach(b=>b.addEventListener('click',()=>openStageViewer(b.dataset.stage,b)));
+/* ---- Best practices: section switch and stage cards ---- */
+function initBestPractices(){
+  $('stage-grid').innerHTML=STAGES.map((s,i)=>`<div class="stage-card${s.warn?' warnc':''}"><button type="button" class="stage-3d" data-stage="${s.key}" aria-label="Open 3D view: ${s.title}"><span class="s3d-fig"></span><span class="s3d-tag">View in 3D</span></button>
+    <div><div class="stage-name">${PHASE_ICON[s.key]}${i+1}. ${s.title}</div><div class="stage-desc">${s.desc}</div></div></div>`).join('');
+  $('stage-grid').querySelectorAll('.stage-3d').forEach(b=>b.addEventListener('click',()=>openStageViewer(b.dataset.stage,b)));
+  const nav=[...$('bp-nav').children];
+  nav.forEach(b=>b.addEventListener('click',()=>{
+    nav.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});
+    document.querySelectorAll('[data-bpsec]').forEach(e=>{e.hidden=e.dataset.bpsec!==b.dataset.bp;});
+    $('tc-bp').scrollTop=0;
+  }));
 }
 const STANDARDS_REF=[
   {code:'ASTM E8/E8M',title:'Standard Test Methods for Tension Testing of Metallic Materials',url:'https://drive.google.com/file/d/1uw6Csp-f0gKTOp34xZfLPhnJWfu5eIZT/view?usp=sharing'},
@@ -1782,7 +2011,7 @@ const STANDARDS_REF=[
 ];
 function buildStandardsTable(){
   const rows=STANDARDS_REF.map(s=>`<tr><td class="std-code">${s.code}</td><td class="stage-desc">${s.title}</td>
-    <td style="text-align:right">${s.url?`<a class="std-link" href="${s.url}" target="_blank" rel="noopener noreferrer">View standard ↗</a>`:'<span class="std-soon">Coming soon</span>'}</td></tr>`).join('');
+    <td style="text-align:right"><a class="std-link" href="${s.url}" target="_blank" rel="noopener noreferrer">View standard ↗</a></td></tr>`).join('');
   $('standards-table-wrap').innerHTML=`<table class="stage-table"><thead><tr><th>Standard</th><th>Title</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function updateSpeedRec(){
@@ -1820,10 +2049,10 @@ function initCmpSide(pfx,st){
   $(pfx+'-grade').addEventListener('change',()=>{st.gradeIdx=+$(pfx+'-grade').value;updateCmp();});
   $(pfx+'-size').addEventListener('change',()=>{st.sizeIdx=+$(pfx+'-size').value;updateCmp();});
 }
-function cmpSnapshot(){const a=[gOf(cmpA).label,sOf(cmpA).d],b=[gOf(cmpB).label,sOf(cmpB).d];return{a,b};}
+function cmpSnapshot(){return{a:[gOf(cmpA),sOf(cmpA).d],b:[gOf(cmpB),sOf(cmpB).d]};}
 function cmpUnitsChanged(snap){
-  [[cmpA,'cmpA',snap.a],[cmpB,'cmpB',snap.b]].forEach(([st,pfx,[label,d]])=>{
-    const gl=gradesFor(st.mat),i=gl.findIndex(g=>g.label===label);st.gradeIdx=i>=0?i:0;
+  [[cmpA,'cmpA',snap.a],[cmpB,'cmpB',snap.b]].forEach(([st,pfx,[g,d]])=>{
+    const gl=gradesFor(st.mat);st.gradeIdx=matchGrade(gl,g);
     const sl=currentSizeList();let best=0,bd=1e9;sl.forEach((s,j)=>{const x=Math.abs(s.d-d);if(x<bd){bd=x;best=j;}});st.sizeIdx=best;
     fillSelect(pfx+'-grade',gl,st.gradeIdx);fillSelect(pfx+'-size',sl,st.sizeIdx);
     st.gl=snapToUnitStep(st.gl,GL_STEP,0.25,GL_MIN,GL_MAX);cmpGlUI(pfx,st);
@@ -1844,10 +2073,10 @@ function drawMiniCurve(svgId,matKey,g,axMax){
   svgEl('line',{x1:px(c.eps[CURVE_N]),y1:py(c.sig[CURVE_N]),x2:px(c.eps[CURVE_N]),y2:PT+CH,style:'stroke:var(--curve)','stroke-width':1.2,'stroke-dasharray':'2 2'},svg);
   const syY=py(g.Sy),suY=py(g.Su);
   svgEl('line',{x1:PL,y1:syY,x2:PL+CW,y2:syY,stroke:'#cc7700','stroke-width':.8,'stroke-dasharray':'3 2'},svg);
-  svgEl('text',{x:PL+CW-2,y:syY+9,'font-size':8.5,'text-anchor':'end',fill:'#cc7700','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Sy ${fmtStress(g.Sy)}`;
+  svgEl('text',{x:PL+CW*.3,y:syY+10,'font-size':8.5,'text-anchor':'start',fill:'#cc7700','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Sy ${fmtStress(g.Sy)}`;
   svgEl('text',{x:PL+CW-2,y:suY-3,'font-size':8.5,'text-anchor':'end',style:'fill:var(--curve)','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Su ${fmtStress(g.Su)}`;
   [0,0.5,1].forEach(f=>svgEl('text',{x:PL+f*CW,y:PT+CH+10,'font-size':7.5,'text-anchor':f===0?'start':f===1?'end':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent=+(f*axMax).toFixed(1));
-  svgEl('text',{x:PL+CW/2,y:H-5,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent='Strain (%) →';
+  svgEl('text',{x:PL+CW*.27,y:H-6,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent='Strain (%) →';
   svgEl('text',{x:9,y:PT+CH/2,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif',transform:`rotate(-90,9,${PT+CH/2})`},svg).textContent=units==='imperial'?'Stress (ksi)':'Stress (MPa)';
 }
 const SPEC_INFO={
@@ -1882,7 +2111,7 @@ function updateCmp(){
   const axMax=strainAxis(Math.max(curveFor(a.g,cmpA.mat).epsMax,curveFor(b.g,cmpB.mat).epsMax)).max;   // one shared strain scale
   drawMiniCurve('cmpA-svg',cmpA.mat,a.g,axMax);drawMiniCurve('cmpB-svg',cmpB.mat,b.g,axMax);
   const ds=v=>sgn(im?v*0.145038:v,im?1:0)+(im?' ksi':' MPa'),df=v=>sgn(im?v*224.809:v,im?0:2)+(im?' lbf':' kN');
-  $('cmp-delta').innerHTML=`Yield strength <b>${ds(b.g.Sy-a.g.Sy)}</b> · Ultimate strength <b>${ds(b.g.Su-a.g.Su)}</b> · Proof load <b>${df(b.proofKN-a.proofKN)}</b> · Break load <b>${df(b.brkKN-a.brkKN)}</b>`;
+  $('cmp-delta').innerHTML=`<b>Difference, B − A:</b> Yield strength <b>${ds(b.g.Sy-a.g.Sy)}</b> · Ultimate strength <b>${ds(b.g.Su-a.g.Su)}</b> · Proof load <b>${df(b.proofKN-a.proofKN)}</b> · Break load <b>${df(b.brkKN-a.brkKN)}</b>`;
 }
 const afterIdle=[];
 function loadIntoSim(st){
@@ -1913,7 +2142,6 @@ function showSpecTip(btn){
    3D STAGE VIEWER: thumbnails for the stage table + an interactive viewer
    One extra offscreen renderer draws a generic carbon-steel bolt at each stage.
    ===================================================================== */
-const SECTION_STAGES=['seating','elastic','yield','hardening','necking','void','coalescence','crack'];   // every stage before the bolt breaks in two
 const SEC_TEXT={
   seating:'Cut open, the bolt is solid metal all the way through. Nothing inside has changed yet.',
   elastic:'Solid all the way through. The bolt is only stretching like a spring, so nothing inside is damaged and it will spring back.',
@@ -1923,15 +2151,16 @@ const SEC_TEXT={
   void:'The bolt is sliced open along its length. The small dark pockets inside the neck are microscopic voids starting to open up. Drag to look into them. From the outside you cannot see any of this.',
   coalescence:'The voids have grown and joined together into one small flat crack in the middle of the neck, with a few small pockets still around it. Drag to look into the crack.',
   crack:'The crack has spread outward across most of the neck. Only a thin ring of metal near the surface is still holding the two halves together.',
+  fracture:'Cut open after the break: the rough, fibrous middle is where the voids joined into a crack, and the slanted rim is the last ring of metal, which sheared off. One half forms a cup and the other a cone.',
 };
-const STAGE_T={seating:2,elastic:16,yield:32,hardening:54,necking:74.5,void:79,coalescence:83,crack:86.5,fracture:90};
+const STAGE_T={seating:2,elastic:16,yield:32,hardening:54,necking:74.5,void:79,coalescence:83,crack:86.5,fracture:92};
 const GENERIC_BOLT={label:'Generic carbon steel',Sy:640,Su:800,E:200,ductility:0.6};   // the stage viewer's specimen
-let SV=null,svFailed=false,svThumbsDone=false,svIdx=0,svOpener=null;
+let SV=null,svFailed=false,svIdx=0,svOpener=null;
 function initStageViewer(){
   if(SV)return SV;
   if(svFailed||typeof THREE==='undefined')return null;
   try{
-    const rd=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+    const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
     rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;
     rd.setClearColor(0x000000,0);
     rd.localClippingEnabled=true;
@@ -1942,67 +2171,73 @@ function initStageViewer(){
     const fill=new THREE.DirectionalLight(0xdfe8ff,.5);fill.position.set(-60,20,40);sc.add(fill);
     const u=makeBoltUniforms();
     const mk=(o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({envMapIntensity:.6},o));m.color.convertSRGBToLinear();return m;};
-    const boltMat=mk({color:0xbcc5cd,roughness:.34,metalness:.88}),zinc=mk({color:0xb7c0c8,roughness:.4,metalness:.85,flatShading:true}),fract=mk({color:0xc8ced4,roughness:.9,metalness:.45,side:THREE.DoubleSide});
+    const boltMat=mk({color:0xbcc5cd,roughness:.34,metalness:.88}),zinc=mk({color:0xb7c0c8,roughness:.4,metalness:.85}),fract=mk(FRACT_OPTS);
     setupBoltShader(boltMat,u);
     const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),1e6),clipLocal=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
     boltMat.clippingPlanes=[clip];
     // generic specimen: M10, 40 mm gauge, relative ductility 0.6
-    const d=10,L=40,p=1.5,rMaj=d/2,rMin=Math.max(rMaj-0.6134*p,rMaj*.5),m=0.8*d,k=0.65*d,tail=2.4*p+0.1*d;
-    const yTail=-(m+tail),yTh=.55*L,neckY=.38*L;
-    const rows=Math.ceil((yTh-yTail)/(p/14)),dy=(yTh-yTail)/rows,n=40;
-    const rig=new THREE.Group();
-    const add=(geo,mat,y)=>{const o=new THREE.Mesh(geo,mat);o.position.y=y||0;rig.add(o);return o;};
-    add(threadGeometry(rMaj,rMin,p,yTail,rows,dy,n),boltMat);
-    const sg=new THREE.CylinderGeometry(rMaj,rMaj,L-yTh,n,1,true);sg.translate(0,(yTh+L)/2,0);add(sg,boltMat);
-    const cg=new THREE.CircleGeometry(rMin*.8,n);cg.rotateX(Math.PI/2);cg.translate(0,yTail,0);add(cg,boltMat);
-    const ng=hexPrism(.866*d,m,.12);ng.translate(0,-m,0);add(ng,zinc);
-    const head=add(hexPrism(.866*d,k,.12),zinc,L);
-    const capLo=add(fractureCap(),fract,0),capHi=add(fractureCap(),fract,0);
-    // ---- section view: a true cut through the live model, drafted like an engineering section ----
+    const d=10,L=40,p=1.5,S=boltSpec(d,L,p),{rMaj,rMin,m,k,yTail,yTh,rows,dy,neckY}=S,a=.75*d;
+    const stamp=headMarking('ISO 8.8').clone();
+    const parts=assembleBolt(S,GENERIC_BOLT,u,{bolt:boltMat,hex:zinc,fract,mark:stamp});
+    const {rig,capLo,capHi}=parts;
+    // ---- section view: a true cut through the live model, shown as a polished and etched metal section ----
     // A clipping plane slices the real geometry. The cut face is then drawn on that plane by one shader which rebuilds each
-    // part's exact section from the same numbers the meshes are built from (the thread profile, the stretch, the neck, the
-    // hex chamfers and the void positions), so it cannot drift from the 3D model. It follows drawing convention (ISO 128-50):
-    //  - every part has its own hatch: thin 45° lines for the bolt, the opposite direction at a wider spacing and a warm tint
-    //    for the nut, so the two read as separate parts even in greyscale
-    //  - the bolt and its head are one part, so one hatch runs through them with no line between
-    //  - the nut's thread is the exact complement of the bolt's, so the engaged flanks show as a true thread-profile line
-    //  - hatch lines stop at voids; every cut edge gets a heavy outline, hatch lines are thin
-    //  - hatch spacing is set in millimetres (it scales with the part) and is anti-aliased, with no texture to blur or moiré
-    zinc.clippingPlanes=[clip];
-    const voidMat=mk({color:0x2b3440,roughness:.85,metalness:0});voidMat.clippingPlanes=[clip];
+    // part's exact outline from the same numbers the meshes are built from (thread profile, stretch, neck, hex chamfers,
+    // voids and the fracture surfaces), so it cannot drift from the 3D model. Inside the outline it paints what a
+    // metallographer would see: grains that stretch with the metal, grain flow that follows the rolled thread and the
+    // forged head, and dark inclusions. Grain size is greatly enlarged so it can be seen.
+    zinc.clippingPlanes=[clip];fract.clippingPlanes=[clip];stamp.clippingPlanes=[clip];
+    const voidMat=mk({color:0x333a43,roughness:.75,metalness:.45,flatShading:true});voidMat.clippingPlanes=[clip];
     const voidU=Array.from({length:16},()=>new THREE.Vector4(0,0,1,1));
-    const hexW=.8660254,hexC=.12;                                         // hexPrism(): the cut runs through the flats; chamfer fraction
-    const col=h=>new THREE.Color(h);                                      // sRGB values, written straight to the screen
+                                                                            // hexGeometry(): the cut runs through two flats
     const capU={uL:u.uL,uStrain:u.uStrain,uNeckY:u.uNeckY,uNeckW:u.uNeckW,uNeckDepth:u.uNeckDepth,   // shared with the bolt shader
-      uRMaj:{value:rMaj},uRMin:{value:rMin},uPitch:{value:p},uYTail:{value:yTail},uYTh:{value:yTh},uDy:{value:dy},uRows:{value:rows},
-      uHexA:{value:.866*d*hexW},uHexC:{value:hexC},uHeadY:{value:L},uHeadK:{value:k},uNutLo:{value:-m},uNutH:{value:m},
-      uVoidN:{value:0},uVoid:{value:voidU},uEdgePx:{value:1.2},
-      uH0:{value:new THREE.Vector4(d*.12,d*.009,.7071,.7071)},             // bolt: pitch, line width (mm), hatch normal
-      uH1:{value:new THREE.Vector4(d*.18,d*.011,-.7071,.7071)},            // nut: opposite direction, wider
-      uPaper0:{value:col('#e9eff5')},uInk0:{value:col('#2f4a66')},uPaper1:{value:col('#f6e8c9')},uInk1:{value:col('#8a5a14')},uLine:{value:col('#121a24')}};
+      uRMaj:{value:rMaj},uRMin:{value:rMin},uREnd:{value:S.rEnd},uPitch:{value:p},uYTail:{value:yTail},uYTh:{value:yTh},uDy:{value:dy},uRows:{value:rows},
+      uHexA:{value:a},uHeadY:{value:L},uHeadK:{value:k},uNutLo:{value:-m},uNutH:{value:m},
+      uVoidN:{value:0},uVoid:{value:voidU},uSeed:{value:new Array(16).fill(0)},uZig:{value:new Array(16).fill(0)},uEdgePx:{value:1.2},
+      uBroken:u.uBroken,uElastic:u.uElastic,uGap:u.uGap,uCutLo:u.uCutLo,uCutHi:u.uCutHi,
+      uCell:{value:d*.06},                                                 // grain width, mm
+      uRim:{value:[1,1,1,1]},uFr:{value:new Array(60).fill(0)}};            // fracture profiles: lower and upper half, each side of the cut
+    [capLo,capHi].forEach((cap,h)=>{                                        // read the two profiles straight from the 3D surfaces
+      const at=cap.geometry.attributes.position;
+      [0,S.n/2].forEach((i,side)=>{
+        const q=h*2+side;capU.uRim.value[q]=Math.hypot(at.getX(i),at.getZ(i));
+        for(let j=0;j<15;j++)capU.uFr.value[q*15+j]=at.getY(j*(S.n+1)+i);
+      });
+    });
     const capMat=new THREE.ShaderMaterial({uniforms:capU,transparent:true,side:THREE.DoubleSide,extensions:{derivatives:true},
       vertexShader:`varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
       fragmentShader:`
         varying vec2 vP;
-        uniform float uL,uStrain,uNeckY,uNeckW,uNeckDepth;
-        uniform float uRMaj,uRMin,uPitch,uYTail,uYTh,uDy,uRows;
-        uniform float uHexA,uHexC,uHeadY,uHeadK,uNutLo,uNutH,uEdgePx;
-        uniform int uVoidN;uniform vec4 uVoid[16];
-        uniform vec4 uH0,uH1;
-        uniform vec3 uPaper0,uInk0,uPaper1,uInk1,uLine;
-        float sm(float a,float b,float x){float t=clamp((x-a)/(b-a),0.0,1.0);return t*t*(3.0-2.0*t);}
-        // thread radius at a row of the mesh; side 0 = the +x half of the cut (angle 0), 0.5 = the -x half (angle pi)
+        uniform float uL,uStrain,uElastic,uBroken,uGap,uCutLo,uCutHi,uNeckY,uNeckW,uNeckDepth;
+        uniform float uRMaj,uRMin,uREnd,uPitch,uYTail,uYTh,uDy,uRows;
+        uniform float uHexA,uHeadY,uHeadK,uNutLo,uNutH,uEdgePx,uCell;
+        uniform float uRim[4],uFr[60];
+        uniform int uVoidN;uniform vec4 uVoid[16];uniform float uSeed[16],uZig[16];
         float threadR(float y,float side){
-          float f=fract(y/uPitch-side);
-          float ch=clamp((y-uYTail)/(1.6*uPitch),0.0,1.0);
-          return (uRMin+(uRMaj-uRMin)*sm(0.12,0.88,1.0-abs(2.0*f-1.0)))*(0.8+0.2*ch);
+          float u=abs(fract(y/uPitch+side)-0.5);
+          float k=u<0.0625?0.0:u<0.337?(u-0.0625)/0.354:1.0-8.43*(0.5-u)*(0.5-u);
+          k=min(k,clamp((uYTh-y)/(2.0*uPitch),0.0,1.0));
+          return min(uRMaj-(uRMaj-uRMin)*k,uREnd+(y-uYTail));
         }
-        float dispY(float y){return y+uStrain*clamp(y,0.0,uL);}
-        float origY(float yd){return yd<=0.0?yd:yd/(1.0+uStrain);}
         float neckF(float y){float q=(y-uNeckY)/uNeckW;return 1.0-uNeckDepth*exp(-q*q);}
-        // bolt radius at a displayed height, interpolated between the same mesh rows the 3D bolt uses (so the edges coincide); -1 = no bolt here
-        float boltR(float yd,float side){
-          float yo=origY(yd);
+        float stretch(){return 1.0+uStrain-uElastic;}                      // permanent stretch left after the break
+        float capHiY(){return uL*(1.0+uStrain)-(uL-uCutHi)*stretch()+uGap;}
+        // height of the fracture surface above its ring, at distance ax from the axis. q: 0,1 lower half; 2,3 upper half
+        float frac(int q,float ax){
+          float j=clamp((1.0-ax/uRim[q])*14.0,0.0,13.999),h=0.0;
+          for(int i=0;i<15;i++){float w=1.0-abs(float(i)-j);if(w>0.0)h+=w*uFr[q*15+i];}
+          return h;
+        }
+        // which half a displayed point is in, and its height in the unstretched bolt. 0 = in the gap or above the head seat
+        int locate(float yd,float ax,int s,out float yo){
+          if(uBroken<0.5){yo=yd<=0.0?yd:yd<uL*(1.0+uStrain)?yd/(1.0+uStrain):yd-uL*uStrain;return 1;}
+          float s2=stretch();
+          if(yd<=uCutLo*s2||(ax<=uRim[s]&&yd<=uCutLo*s2+frac(s,ax))){yo=min(yd<=0.0?yd:yd/s2,uCutLo);return 1;}
+          if(yd>=capHiY()+frac(s+2,ax)){yo=max(uL-(uL*(1.0+uStrain)+uGap-yd)/s2,uCutHi);return 2;}
+          yo=yd/s2;return 0;
+        }
+        // bolt radius at an unstretched height, between the same mesh rows the 3D bolt uses (so the edges coincide)
+        float boltR(float yo,float side){
           if(yo<uYTail||yo>uL)return -1.0;
           float y0,y1,r0,r1;
           if(yo<=uYTh){
@@ -2010,59 +2245,116 @@ function initStageViewer(){
             y0=uYTail+j*uDy;y1=y0+uDy;
             r0=threadR(y0,side)*neckF(y0);r1=threadR(y1,side)*neckF(y1);
           }else{
-            y0=uYTh;y1=uL;r0=uRMaj*neckF(y0);r1=uRMaj*neckF(y1);
+            float ds=(uL-uYTh)/64.0,j=min(floor((yo-uYTh)/ds),63.0);     // the shank has 64 rows of its own
+            y0=uYTh+j*ds;y1=y0+ds;r0=uRMaj*neckF(y0);r1=uRMaj*neckF(y1);
           }
-          float d0=dispY(y0),d1=dispY(y1);
-          return mix(r0,r1,clamp((yd-d0)/(d1-d0),0.0,1.0));
+          return mix(r0,r1,clamp((yo-y0)/(y1-y0),0.0,1.0));
         }
-        float hexHalf(float h,float H){float c=uHexC*H;float t=clamp(min(h,H-h)/c,0.0,1.0);return uHexA*(0.86+0.14*t);}
+        float hexHalf(float dEnd){return min(uHexA,0.95*uHexA+1.732*dEnd);}   // dEnd = distance from a chamfered face
+        // distance into a void in units of its radius (<1 is inside): ragged outline, zigzag midline for a crack
+        float voidD(int i,vec2 p){
+          vec2 q=p-uVoid[i].xy;
+          float x=q.x/uVoid[i].z;
+          q.y-=uZig[i]*(abs(fract(x*2.3+0.15)-0.5)*4.0-1.0+0.45*sin(x*17.0));
+          q/=uVoid[i].zw;
+          float a=atan(q.y,q.x),sd=uSeed[i];
+          return length(q)/(1.0+0.2*sin(3.0*a+sd)+0.12*sin(5.0*a+2.3*sd)+0.08*sin(9.0*a+4.1*sd));
+        }
         // what is at this point of the cut: 0 empty, 1 bolt (shank, thread and head), 2 nut, 3 void
         int part(vec2 p){
-          float ax=abs(p.x),side=p.x>=0.0?0.0:0.5;
+          float ax=abs(p.x),side=p.x>=0.0?0.0:0.5,yo;
+          int half_=locate(p.y,ax,p.x>=0.0?0:1,yo);
           bool inBolt=false;
-          float r=boltR(p.y,side);
-          if(r>0.0&&ax<r)inBolt=true;
+          if(half_>0){
+            float r=boltR(yo,side);
+            if(r>0.0&&ax<r)inBolt=true;
+            if(uBroken>0.5&&half_==1&&p.y>uCutLo*stretch())inBolt=true;     // the raised cone above its ring
+          }
           float hy=p.y-uHeadY;
-          if(hy>=0.0&&hy<=uHeadK&&ax<hexHalf(hy,uHeadK))inBolt=true;
+          if(hy>=0.0&&hy<=uHeadK&&ax<hexHalf(uHeadK-hy))inBolt=true;
           if(inBolt){
             for(int i=0;i<16;i++){
               if(i>=uVoidN)break;
-              vec2 q=(p-uVoid[i].xy)/uVoid[i].zw;
-              if(dot(q,q)<1.0)return 3;
+              if(voidD(i,p)<1.0)return 3;
             }
             return 1;
           }
           float ny=p.y-uNutLo;
-          if(ny>=0.0&&ny<=uNutH&&ax<hexHalf(ny,uNutH))return 2;       // the nut fills everything the bolt thread does not
+          if(ny>=0.0&&ny<=uNutH&&ax<hexHalf(min(ny,uNutH-ny)))return 2;     // the nut fills everything the bolt thread does not
           return 0;
         }
-        vec3 hatch(vec2 p,vec4 h,vec3 paper,vec3 ink,vec2 dx,vec2 dy){
-          float u=dot(p,h.zw);
-          float fw=max(length(vec2(dot(dx,h.zw),dot(dy,h.zw))),1e-5);   // millimetres per pixel across the hatch lines
-          float dist=abs(fract(u/h.x+0.5)-0.5)*h.x;
-          float half_=max(0.5*h.y,0.55*fw);                              // never thinner than a pixel
-          float cov=clamp((half_-dist)/fw+0.5,0.0,1.0);
-          float fade=smoothstep(3.0,6.0,h.x/fw);                         // lines closer than a few pixels melt into an even tone
-          cov=mix(2.0*half_/h.x,cov,fade);
-          return mix(paper,ink,cov);
+        vec2 h2(vec2 i){return fract(sin(vec2(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3))))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,f.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,f.x),f.y);
+        }
+        // Voronoi grains: x = distance to the grain boundary, y = a random number for the grain
+        vec2 grain(vec2 g){
+          vec2 i=floor(g),f=fract(g);float d1=8.0,d2=8.0,id=0.0;
+          for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){
+            vec2 o=vec2(float(a),float(b)),r=o+h2(i+o)*0.9-f;float d=dot(r,r);
+            if(d<d1){d2=d1;d1=d;id=h2(i+o+17.0).x;}else if(d<d2)d2=d;
+          }
+          return vec2(sqrt(d2)-sqrt(d1),id);
+        }
+        vec3 metal(vec2 p,int c,float px){
+          float ax=abs(p.x),sg=p.x>=0.0?1.0:-1.0,side=p.x>=0.0?0.0:0.5,yo,sx=p.x,yg,cell=uCell;
+          if(c==1){
+            locate(p.y,ax,p.x>=0.0?0:1,yo);
+            sx=p.x/neckF(yo);                                              // the neck squeezes the grains sideways...
+            float q=(yo-uNeckY)/uNeckW;
+            yg=uNeckY+(yo-uNeckY)*(1.0-min(1.7*uNeckDepth,0.75)*exp(-q*q)); // ...and draws them out along the pull
+            // grain flow: follows the rolled thread near the surface and fans out into the forged head
+            float tr=0.0;for(int k=-2;k<=2;k++)tr+=threadR(yo+float(k)*0.11*uPitch,side);   // smoothed thread contour
+            sx-=sg*0.6*(0.2*tr-0.5*(uRMaj+uRMin))*smoothstep(0.4*uRMin,uRMin,ax);
+            sx/=1.0+1.1*smoothstep(uL-uRMaj,uL+0.6*uHeadK,yo);
+          }else{yg=p.y;cell*=1.35;sx+=0.25*cell*sin(p.y*2.0);}
+          vec2 g=vec2(sx/cell,yg/(cell*(c==1?1.6:1.15)));
+          g+=0.22*vec2(noise(g*0.9),noise(g*0.9+9.0));                     // gently curved boundaries
+          vec2 v=grain(g);
+          float fw=px/cell,see=1.0-smoothstep(0.14,0.4,fw);                // grains too small to resolve melt into a flat tone
+          // a narrow family of steel blues and silvers, each grain lit softly from its middle
+          float tone=mix(0.5,v.y,see);
+          vec3 col=mix(vec3(0.60,0.67,0.75),vec3(0.84,0.87,0.90),tone);
+          col=mix(col,vec3(0.90,0.91,0.92),see*smoothstep(0.80,0.95,v.y)*0.6);   // a few bright ferrite grains
+          col*=1.0+see*0.07*(smoothstep(0.0,0.65,v.x)-0.6);
+          if(v.y<0.16)col*=1.0-0.045*see*(0.5+0.5*sin((g.x+g.y*0.6)*22.0));      // faint pearlite lamellae
+          col=mix(col,vec3(0.36,0.43,0.52),see*(1.0-smoothstep(0.015,0.015+fw*1.5,v.x)));   // fine soft boundary
+          col*=0.95+0.10*noise(vec2(sx/(cell*1.4),yg/(cell*11.0)));        // flow lines
+          vec2 inc=vec2(sx/(cell*0.6),yg/(cell*2.8)),ii=floor(inc);
+          if(h2(ii+31.0).x>0.975)col=mix(col,vec3(0.27,0.32,0.40),see*(1.0-smoothstep(0.4,1.0,length((fract(inc)-0.5)/vec2(0.22,0.38)))));   // sulfide stringers
+          col*=c==1?vec3(1.0):vec3(0.99,0.89,0.73);                        // nut: a warm bronze-grey, clearly a second part
+          col*=0.97+0.07*smoothstep(-1.0,1.0,sin(p.x*0.22+p.y*0.14));      // soft sheen of a polished face
+          if(c==1){
+            for(int i=0;i<16;i++){                                          // metal torn and darkened around each void
+              if(i>=uVoidN)break;
+              col*=1.0-0.28*(1.0-smoothstep(1.0,1.9,voidD(i,p)));
+            }
+            if(uBroken>0.5){                                                // rough, deformed skin under each fracture surface
+              int s=p.x>=0.0?0:1;
+              float d=p.y<capHiY()?uCutLo*stretch()+frac(s,ax)-p.y:p.y-capHiY()-frac(s+2,ax);
+              if(ax<uRim[s])col*=1.0-0.45*(1.0-smoothstep(0.0,0.5,d-0.25*noise(p*7.0)));
+            }
+          }
+          return col;
         }
         void main(){
           vec2 p=vP,dx=dFdx(p),dy=dFdy(p);
           if(abs(p.x)>uHexA+1.5||p.y<uYTail-1.5||p.y>uHeadY+uHeadK+1.5)discard;
           int c0=part(p);
-          float diff=0.0;                                                 // heavy outline wherever the part changes, in screen pixels
-          for(int k=0;k<8;k++){
-            float a=float(k)*0.7853982;
+          float diff=0.0;                                                 // outline wherever the part changes, in screen pixels
+          for(int k=0;k<4;k++){                                           // four diagonal neighbours (part() is the costly call)
+            float a=0.7853982+float(k)*1.5707963;
             vec2 o=vec2(cos(a),sin(a))*uEdgePx;
             if(part(p+dx*o.x+dy*o.y)!=c0)diff+=1.0;
           }
-          float edge=smoothstep(0.0,0.5,diff/8.0);
+          float edge=smoothstep(0.0,0.5,diff/4.0);
+          vec3 line=vec3(0.16,0.21,0.29);
           if(c0==0||c0==3){
             if(edge<=0.0)discard;                                         // empty space and cavities stay open to the 3D view behind
-            gl_FragColor=vec4(uLine,edge);return;
+            gl_FragColor=vec4(line,edge);return;
           }
-          vec3 c=c0==1?hatch(p,uH0,uPaper0,uInk0,dx,dy):hatch(p,uH1,uPaper1,uInk1,dx,dy);
-          gl_FragColor=vec4(mix(c,uLine,edge),1.0);
+          gl_FragColor=vec4(mix(metal(p,c0,length(dx)),line,edge*0.85),1.0);
         }`});
     rig.children.forEach(o=>{if(o.isMesh)o.renderOrder=6;});
     const capMesh=new THREE.Mesh(new THREE.PlaneGeometry(80,160),capMat);
@@ -2070,23 +2362,23 @@ function initStageViewer(){
     const voidGeo=new THREE.SphereGeometry(1,22,16);                       // inside-out sphere: its faces point into the cavity
     {const ix=voidGeo.index.array;for(let q=0;q<ix.length;q+=3){const tmp=ix[q+1];ix[q+1]=ix[q+2];ix[q+2]=tmp;}voidGeo.index.needsUpdate=true;
      const nm=voidGeo.attributes.normal;for(let q=0;q<nm.count;q++)nm.setXYZ(q,-nm.getX(q),-nm.getY(q),-nm.getZ(q));}
+    {const at=voidGeo.attributes.position;for(let q=0;q<at.count;q++){
+       const x=at.getX(q),y=at.getY(q),z=at.getZ(q),k=1+Math.sin(x*11+y*7)*Math.sin(y*13-z*9)*.3*Math.abs(z);
+       at.setXYZ(q,x*k,y*k,z*k);}}
     const voidGroup=new THREE.Group();voidGroup.visible=false;rig.add(voidGroup);
-    const jc=Math.round((neckY-yTail)/dy);
-    u.uL.value=L;u.uNeckY.value=neckY;u.uNeckW.value=Math.min(Math.max(.5*d,.02*L),.25*L);
-    u.uCutLo.value=yTail+jc*dy;u.uCutHi.value=yTail+(jc+1)*dy;u.uMarkStep.value=L/8;u.uMarkW.value=Math.max(L/8*.12,d*.08);
     rig.position.y=-25;
     const pivot=new THREE.Group();pivot.rotation.z=Math.PI/2;pivot.add(rig);   // lay the bolt on its side, head on the left
     const orbit=new THREE.Group();orbit.add(pivot);sc.add(orbit);
     orbit.rotation.set(.2,-.5,0);
-    SV={renderer:rd,scene:sc,camera:cam,orbit,u,boltMat,head,capLo,capHi,L,rMaj,rMin,neckY,w:u.uNeckW.value,cutLo:u.uCutLo.value,cutHi:u.uCutHi.value,
+    SV={renderer:rd,scene:sc,camera:cam,orbit,u,boltMat,parts,L,rMaj,rMin,neckY,
         g:GENERIC_BOLT,c:curveFor(GENERIC_BOLT,'steel'),exag:25,zoom:1,base:new THREE.Color(0xbcc5cd).convertSRGBToLinear(),
-        rig,pivot,clip,clipLocal,capMesh,capU,voidGroup,voidGeo,voidMat,p,yTail,yTh,rows,dy,section:false,voidKey:''};
+        rig,pivot,clip,clipLocal,capMesh,capU,voidGroup,voidGeo,voidMat,section:false,voidKey:''};
     const cv=rd.domElement;let drag=null;
     cv.style.touchAction='none';cv.style.cursor='grab';cv.setAttribute('aria-label','Interactive 3D view of the bolt at this stage. Drag to rotate.');
     cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};cv.style.cursor='grabbing';});
     cv.addEventListener('pointermove',e=>{if(!drag)return;
       orbit.rotation.y+=(e.clientX-drag.x)*.01;orbit.rotation.x=clamp(orbit.rotation.x+(e.clientY-drag.y)*.01,-1.3,1.3);
-      drag={x:e.clientX,y:e.clientY};svDraw();});
+      drag={x:e.clientX,y:e.clientY};svRequest();});
     const end=()=>{drag=null;cv.style.cursor='grab';};
     cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
     return SV;
@@ -2099,20 +2391,13 @@ function svFrame(aspect,wide){
   S.camera.near=dist*.2;S.camera.far=dist*4;S.camera.updateProjectionMatrix();
 }
 function svApply(t){
-  const S=SV,L=S.L,broken=t>=FRACTURE_T,ph=phase(t);
-  const ev=svEv(t),eev=S.c.at(FRACTURE_T).sig/S.c.E*S.exag,depth=svDepth(t);
-  const u=S.u;u.uStrain.value=ev;u.uElastic.value=eev;u.uBroken.value=broken?1:0;u.uNeckDepth.value=depth;
-  S.head.position.y=L*(1+ev);S.capU.uHeadY.value=S.head.position.y;
-  S.pivot.position.x=S.section?(ev*clamp(S.neckY,0,L)+S.neckY-25):0;      // section view: bring the neck to the centre so it can be orbited
-  S.capLo.visible=S.capHi.visible=broken;
-  if(broken){
-    const rc=(S.rMin+(S.rMaj-S.rMin)*.15)*(1-depth*Math.exp(-Math.pow((S.cutLo-S.neckY)/S.w,2))),s2=1+ev-eev;
-    S.capLo.position.y=S.cutLo*s2;S.capHi.position.y=L*(1+ev)-(L-S.cutHi)*s2;
-    [S.capLo,S.capHi].forEach(c=>c.scale.set(rc,rc*1.2,rc));
-  }
+  const S=SV,ph=phase(t),ev=svEv(t);
+  poseBolt(S.parts,S.u,ev,S.c.at(FRACTURE_T).sig/S.c.E*S.exag,svDepth(t),t);
+  S.capU.uHeadY.value=S.parts.head.position.y;
+  S.pivot.position.x=S.section?(ev*clamp(S.neckY,0,S.L)+S.neckY-25):0;      // section view: bring the neck to the centre so it can be orbited
   const tint=S.section?0:(ph==='seating'?.3:ph==='fracture'?.5:.62);
-  S.boltMat.color.copy(S.base).lerp(new THREE.Color(BOLTCOLORS[ph]).convertSRGBToLinear(),tint);
-  const hot=!S.section&&['necking','void','coalescence','crack'].includes(ph)?.16:0;
+  S.boltMat.color.copy(S.base).lerp(PHASE_COLOR[ph],tint);
+  const hot=!S.section&&NECKING.includes(ph)?.16:0;
   S.boltMat.emissive.setRGB(hot*.9,hot*.1,hot*.1);
 }
 
@@ -2123,25 +2408,30 @@ function svBuildVoids(t){
   const S=SV,ev=svEv(t),depth=svDepth(t),ph=phase(t),key=ph+'|'+ev.toFixed(4)+'|'+depth.toFixed(3);
   if(S.voidKey===key)return;
   S.voidKey=key;
-  const g=S.voidGroup;while(g.children.length)g.remove(g.children[g.children.length-1]);
+  const g=S.voidGroup;while(g.children.length){const old=g.children[g.children.length-1];old.geometry.dispose();g.remove(old);}
   const cu=S.capU;let nv=0;
   const yc=svMapY(S.neckY,ev),rn=(S.rMin+S.rMaj)/2*(1-depth);
   const rnd=i=>{const v=Math.sin(i*12.9898+3.1)*43758.5453;return v-Math.floor(v);};
-  const add=(x,y,z,rx,ry,rz)=>{
-    const m=new THREE.Mesh(S.voidGeo,S.voidMat);
-    m.position.set(x,y,z);m.scale.set(rx,ry,rz);m.renderOrder=6;g.add(m);
-    const s2=1-(z/rz)*(z/rz);                                          // the cut plane slices this cavity z away from its centre: a smaller ellipse
-    if(s2>0&&nv<16){const q=Math.sqrt(s2);cu.uVoid.value[nv++].set(x,y,rx*q,ry*q);}
+  const add=(x,y,rx,ry,zig)=>{
+    if(nv>=16)return;
+    const sd=rnd(nv+90)*6.283,geo=S.voidGeo.clone(),at=geo.attributes.position;
+    for(let q=0;q<at.count;q++){
+      const px=at.getX(q),py=at.getY(q),a=Math.atan2(py,px),lx=px*rx;
+      const k=1+.2*Math.sin(3*a+sd)+.12*Math.sin(5*a+2.3*sd)+.08*Math.sin(9*a+4.1*sd),u=lx/rx*k;
+      at.setXYZ(q,lx*k,py*ry*k+zig*(Math.abs((((u*2.3+.15)%1)+1)%1-.5)*4-1+.45*Math.sin(u*17)),at.getZ(q)*rx*k);
+    }
+    const m=new THREE.Mesh(geo,S.voidMat);m.position.set(x,y,0);m.renderOrder=6;m.frustumCulled=false;g.add(m);
+    cu.uVoid.value[nv].set(x,y,rx,ry);cu.uSeed.value[nv]=sd;cu.uZig.value[nv]=zig;nv++;
   };
-  const ball=(i,R)=>{const a=rnd(i)*Math.PI*2,r=Math.sqrt(rnd(i+20))*R;return[Math.cos(a)*r,Math.sin(a)*r*.7,(rnd(i+60)-.5)*R*.16];};   // x lateral, y along the axis, z toward the cut
+  const ball=(i,R)=>{const a=rnd(i)*Math.PI*2,r=Math.sqrt(rnd(i+20))*R;return[Math.cos(a)*r,Math.sin(a)*r*.7];};   // x lateral, y along the axis
   if(ph==='void'){
-    for(let i=0;i<13;i++){const[x,y,z]=ball(i,rn*.6),r=rn*(.1+.09*rnd(i+40));add(x,yc+y,z,r,r,r);}
+    for(let i=0;i<13;i++){const[x,y]=ball(i,rn*.6),r=rn*(.07+.07*rnd(i+40));add(x,yc+y,r,r*(.8+.5*rnd(i+70)),0);}
   }else if(ph==='coalescence'){
-    add(0,yc,0,rn*.42,rn*.1,rn*.42);                                    // one flat crack across the middle of the neck
-    for(let i=0;i<7;i++){const[x,y,z]=ball(i+5,rn*.75),r=rn*(.07+.06*rnd(i+30));add(x,yc+y*1.2,z,r,r,r);}
+    add(0,yc,rn*.44,rn*.075,rn*.11);                                    // a zigzag crack where neighbouring voids linked
+    for(let i=0;i<7;i++){const[x,y]=ball(i+5,rn*.75),r=rn*(.05+.05*rnd(i+30));add(x,yc+y*1.2,r,r,0);}
   }else if(ph==='crack'){
-    add(0,yc,0,rn*.8,rn*.12,rn*.8);                                     // the crack has spread out toward the surface
-    for(let i=0;i<6;i++){const[x,y,z]=ball(i+9,rn*.9),r=rn*(.06+.05*rnd(i+50));add(x,yc+y*1.3,z,r,r,r);}
+    add(0,yc,rn*.82,rn*.095,rn*.13);                                    // the crack has spread out toward the surface
+    for(let i=0;i<6;i++){const[x,y]=ball(i+9,rn*.9),r=rn*(.045+.04*rnd(i+50));add(x,yc+y*1.3,r,r,0);}
   }
   cu.uVoidN.value=nv;
 }
@@ -2149,7 +2439,6 @@ function svSetSection(on,key){
   const S=SV,changed=on!==S.section;
   S.section=on;S.voidKey='';
   const b=$('sv-section');b.setAttribute('aria-pressed',on);b.textContent=on?'Exit section view':'Section view';
-  $('sv-stage').classList.toggle('sec',on);
   S.capMesh.visible=on;S.voidGroup.visible=on;
   $('sv-legend').hidden=!on;
   if(changed)S.zoom=on?.5:1;                                             // same model, same orbit: just move in closer
@@ -2165,20 +2454,33 @@ function svDraw(){
   if(S.section)S.clip.copy(S.clipLocal).applyMatrix4(S.rig.matrixWorld);else S.clip.set(new THREE.Vector3(0,0,-1),1e6);
   S.renderer.render(S.scene,S.camera);
 }
+/* at most one redraw per display frame, however fast the pointer reports */
+let svQueued=false;
+function svRequest(){if(svQueued)return;svQueued=true;requestAnimationFrame(()=>{svQueued=false;svDraw();});}
+/* stage thumbnails: rendered one per task so the page never stalls, and copied canvas to canvas (no PNG encoding).
+   Started shortly after load, so they are ready before the Best practices tab is opened. */
+let svThumbNext=0,svThumbTimer=0;
 function ensureStageThumbs(){
-  if(svThumbsDone||!$('sv-modal').hidden)return;
-  const S=initStageViewer();if(!S)return;
-  svThumbsDone=true;
-  const W=480,H=240;
-  S.renderer.setPixelRatio(1);S.renderer.setSize(W,H,false);
-  const saveRot=[S.orbit.rotation.x,S.orbit.rotation.y],saveZoom=S.zoom;
-  S.orbit.rotation.set(.16,-.32,0);S.zoom=1;svFrame(W/H,82);
-  STAGES.forEach(st=>{
+  if(svThumbTimer||svThumbNext>=STAGES.length)return;
+  svThumbTimer=setTimeout(()=>{
+    svThumbTimer=0;
+    if(!$('sv-modal').hidden)return;                        // the viewer is using the renderer; resumes on close
+    const S=initStageViewer();if(!S)return;
+    const W=480,H=240,st=STAGES[svThumbNext++];
+    const rot=S.orbit.rotation,save=[rot.x,rot.y,S.zoom,S.section];
+    S.renderer.setPixelRatio(1);S.renderer.setSize(W,H,false);
+    S.section=false;S.capMesh.visible=S.voidGroup.visible=false;
+    rot.set(.16,-.32,0);S.zoom=1;svFrame(W/H,82);
     svT=STAGE_T[st.key];svDraw();
     const fig=document.querySelector(`.stage-3d[data-stage="${st.key}"] .s3d-fig`);
-    if(fig){const im=new Image();im.alt='';im.width=160;im.height=80;im.src=S.renderer.domElement.toDataURL('image/png');fig.innerHTML='';fig.appendChild(im);}
-  });
-  S.orbit.rotation.set(saveRot[0],saveRot[1],0);S.zoom=saveZoom;
+    if(fig){
+      const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+      cv.getContext('2d').drawImage(S.renderer.domElement,0,0);
+      fig.textContent='';fig.appendChild(cv);
+    }
+    rot.set(save[0],save[1],0);S.zoom=save[2];S.section=save[3];
+    ensureStageThumbs();
+  },40);
 }
 function svShow(i){
   svIdx=(i+STAGES.length)%STAGES.length;
@@ -2186,11 +2488,9 @@ function svShow(i){
   $('sv-title').textContent=st.title;$('sv-desc').textContent=st.desc;
   $('sv-count').textContent=`Stage ${svIdx+1} of ${STAGES.length}: ${st.label}`;
   svT=STAGE_T[st.key];
-  const canSec=SECTION_STAGES.includes(st.key);
-  $('sv-section').hidden=!canSec;
-  svSetSection(canSec&&(secWanted!==null?secWanted:SV.section),st.key);secWanted=null;
+  svSetSection(secWanted!==null?secWanted:SV.section,st.key);secWanted=null;
   const el=$('sv-stage'),w=el.clientWidth||600,h=el.clientHeight||300;
-  SV.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));SV.renderer.setSize(w,h,false);
+  SV.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,SV.section?1.5:2));SV.renderer.setSize(w,h,false);
   SV.capU.uEdgePx.value=1.1*SV.renderer.getPixelRatio();                  // outline weight stays the same on screen at any pixel density
   SV.renderer.domElement.style.width='100%';SV.renderer.domElement.style.height='100%';SV.renderer.domElement.style.display='block';
   svFrame(w/h);svDraw();
@@ -2210,6 +2510,7 @@ function closeStageViewer(){
   $('sv-modal').hidden=true;
   const cv=SV&&SV.renderer.domElement;if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);
   if(svOpener)svOpener.focus();
+  ensureStageThumbs();
 }
 function initStageModal(){
   $('sv-x').addEventListener('click',closeStageViewer);
@@ -2261,7 +2562,7 @@ const TOUR=[
   {t:'Watch the live data',b:'Force, stress and strain update as the bolt stretches. The shank turns from green to orange at yield, the shank lengthens, and the curve draws here and on the PC monitor.',
    hl:()=>[$('card-live'),$('card-curve')],min:14,max:50,until:()=>T>=72&&!running,
    enter(){tourRunTo(72);setView('specimen');}},
-  {t:'Necking and fracture',b:'Past ultimate strength the bolt necks at the first thread and the force falls. Then it breaks: the load drops to zero and the two halves separate.',
+  {t:'Necking and fracture',b:'Past ultimate strength the bolt necks in the exposed thread and the force falls. Then it breaks: the load drops to zero and the two halves separate.',
    hl:()=>[$('v-pill')],min:14,max:50,until:()=>T>=FRACTURE_T,
    enter(){tourRunTo(RUN_END_T);setView('specimen');}},
   {t:'Revisit any stage',b:'Jump to a stage runs the test and stops in the middle of any stage. You can also drag the progress bar to inspect any exact point of the test.',
@@ -2275,7 +2576,7 @@ function goStep(i){
   tour.i=clamp(i,0,TOUR.length-1);tour.time=0;tour.fired=0;tour.q=[];
   const s=TOUR[tour.i];
   tourClear();const hls=s.hl();
-  const spEl=hls.find(e=>e&&e.closest&&e.closest('[data-sp]'));if(spEl&&typeof showSideTab==='function')showSideTab(spEl.closest('[data-sp]').dataset.sp);
+  const spEl=hls.find(e=>e&&e.closest&&e.closest('[data-sp]'));if(spEl)showSideTab(spEl.closest('[data-sp]').dataset.sp);
   hls.forEach(e=>e&&e.classList.add('tour-hl'));
   $('tour-step').textContent=`Step ${tour.i+1} of ${TOUR.length}`;
   $('tour-t').textContent=s.t;$('tour-b').textContent=s.b;
@@ -2355,6 +2656,14 @@ function ssTip(key){
 }
 let ssPinned=false;
 const ssLayout=new Map();   // chart label layout, one per grade and unit system
+/* the chart is drawn to the shape of its box, so it fills the space without stretching the text */
+let ssW=330,ssH=230;
+function fitSS(){
+  const b=$('ssvg').parentElement,w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;
+  const a=w/h,W=clamp(Math.round(230*a/6)*6,330,640),H=a<330/230?clamp(Math.round(330/a/6)*6,230,460):230;
+  if(W!==ssW||H!==ssH){ssW=W;ssH=H;ssLayout.clear();drawSS(T);}
+}
+let ssView=null;            // the chart now in the page: {key, update(t)}
 function ssFill(key){const tp=ssTip(key);if(!tp)return false;$('ss-tip-t').textContent=tp.t;$('ss-tip-b').textContent=tp.b;return true;}
 function ssPlace(x,y){
   const tt=$('ss-tip'),pr=$('ssvg').parentElement.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;
@@ -2390,12 +2699,15 @@ function initSS(){
   ib.addEventListener('mouseenter',()=>showSpecTip(ib));
   ib.addEventListener('mouseleave',hideSpecTip);
   ib.addEventListener('click',e=>{e.stopPropagation();showSpecTip(ib);});
-  drawSS(T);
+  fitSS();drawSS(T);
+  new ResizeObserver(fitSS).observe(svg.parentElement);
 }
 function drawSS(t){
-  const svg=$('ssvg');if(!svg)return;
-  svg.innerHTML='';
-  const PL=42,PR=12,PT=14,PB=40,W=330,H=230,CW=W-PL-PR,CH=H-PT-PB;
+  const svg=$('ssvg');
+  const key=`${mat}|${getG().label}|${units}|${ssW}x${ssH}`;
+  if(ssView&&ssView.key===key){ssView.update(t);return;}
+  svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${ssW} ${ssH}`);
+  const PL=42,PR=12,PT=14,PB=40,W=ssW,H=ssH,CW=W-PL-PR,CH=H-PT-PB;
   const g=getG(),c=getCurve(),ax=strainAxis(c.epsMax),maxStress=GLOBAL_MAX_SU,im=units==='imperial';
   const pxS=e=>PL+(e/ax.max)*CW,pyS=v=>PT+(1-v/maxStress)*CH;
   const A=(tag,attrs,par)=>svgEl(tag,attrs,par||svg);
@@ -2442,21 +2754,11 @@ function drawSS(t){
   A('text',{x:W/2,y:H-2,'font-size':10,'text-anchor':'middle',fill:INK,'font-family':'Barlow,sans-serif'}).textContent='STRAIN (%) →';
   A('text',{x:9,y:PT+CH/2,'font-size':10,'text-anchor':'middle',fill:INK,'font-family':'Barlow,sans-serif',transform:`rotate(-90,9,${PT+CH/2})`}).textContent=im?'STRESS (ksi) →':'STRESS (MPa) →';
 
-  // traced curve: dashed = still to come, red = already travelled
-  const tEff=Math.min(t,FRACTURE_T),cur=c.at(tEff),iCur=Math.floor(tEff/CURVE_DT);
+  // traced curve: dashed = still to come, red = already travelled (both filled in by update())
   const P=(e,v)=>`${pxS(e).toFixed(1)},${pyS(v).toFixed(1)}`;
-  if(tEff<FRACTURE_T){
-    const rest=[P(cur.eps,cur.sig)];
-    for(let i=iCur+1;i<=CURVE_N;i+=2)rest.push(P(c.eps[i],c.sig[i]));
-    rest.push(P(c.eps[CURVE_N],c.sig[CURVE_N]));
-    A('polyline',{points:rest.join(' '),fill:'none',stroke:NAVY,'stroke-width':1.6,'stroke-dasharray':'5 4','stroke-linecap':'round','stroke-linejoin':'round',opacity:.45});
-  }
-  if(boltMounted&&t>0){
-    const done=[];
-    for(let i=0;i<=iCur;i+=2)done.push(P(c.eps[i],c.sig[i]));
-    done.push(P(cur.eps,cur.sig));
-    A('polyline',{points:done.join(' '),fill:'none',stroke:'#c0392b','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'});
-  }
+  const pts=[];for(let i=0;i<=CURVE_N;i++)pts.push(P(c.eps[i],c.sig[i]));
+  const rest=A('polyline',{fill:'none',stroke:NAVY,'stroke-width':1.6,'stroke-dasharray':'5 4','stroke-linecap':'round','stroke-linejoin':'round',opacity:.45});
+  const done=A('polyline',{fill:'none',stroke:'#c0392b','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'});
 
   // reference annotations, drawn on top of the curve
   const Sy=g.Sy,syX=pxS(c.epsSy),syY=pyS(Sy);
@@ -2470,8 +2772,7 @@ function drawSS(t){
   const suX=pxS(c.epsUTS),suTxt=`Su, UTS ${im?(g.Su*0.145038).toFixed(1):g.Su}`,suW=suTxt.length*4.2+4;
   const syTxt=`Sy ${fmtStress(Sy)}`,emLabel=`E = ${fmtModulus(g.E)}`,emW=Math.max(emLabel.length*5.8+6,64);
   // label boxes are placed in the free space: clear of the curve, the stage badges, the Su label and each other (layout is cached per grade)
-  const lkey=`${mat}|${g.label}|${units}`;
-  let lay=ssLayout.get(lkey);
+  let lay=ssLayout.get(key);
   if(!lay){
     const curvePts=[];for(let i=0;i<=CURVE_N;i++)curvePts.push([pxS(c.eps[i]),pyS(c.sig[i])]);
     const hitsCurve=(x,y,w,h)=>{
@@ -2500,7 +2801,7 @@ function drawSS(t){
     };
     lay={sy:put(syTxt.length*4.3+4,12,syY+3,colX),opt:put(58,13,optY-6.5,colX),e:put(emW,22,eMidY-11,colX)};
     if(!c.sharp)lay.off=put(52,12,PT+CH-18,x0Line+4);
-    ssLayout.set(lkey,lay);
+    ssLayout.set(key,lay);
   }
   const leader=(mx,my,r,col)=>{const ly=r.y+r.h/2;if(r.x-mx>14||Math.abs(ly-my)>10)A('line',{x1:mx,y1:my,x2:r.x-1,y2:ly,stroke:col,'stroke-width':.7,opacity:.8});};
   A('circle',{cx:syX,cy:syY,r:3.5,fill:NAVY,stroke:'#fff','stroke-width':1.5});
@@ -2530,18 +2831,27 @@ function drawSS(t){
     hot(lay.off.x,lay.off.y,lay.off.w,lay.off.h,'off');
   }
 
-  if(boltMounted&&t>0){
+  const mark=A('g',{});
+  const M=(tag,attrs)=>svgEl(tag,attrs,mark);
+  const hotM=(x,y,w,h,k)=>M('rect',{x,y,width:w,height:h,fill:'rgba(0,0,0,0)','data-tip':k});
+  const update=t=>{
+    const tEff=Math.min(t,FRACTURE_T),cur=c.at(tEff),iCur=Math.floor(tEff/CURVE_DT),here=P(cur.eps,cur.sig);
+    const live=boltMounted&&t>0;
+    rest.setAttribute('points',tEff<FRACTURE_T?here+' '+pts.slice(iCur+1).join(' '):'');
+    done.setAttribute('points',live?pts.slice(0,iCur+1).join(' ')+' '+here:'');
+    mark.textContent='';
+    if(!(boltMounted&&t>0))return;
     const ph=phase(Math.min(t,FRACTURE_T-0.01)),dx=+pxS(cur.eps).toFixed(1),dy=+pyS(cur.sig).toFixed(1);
     const dc={seating:'#5a7a90',elastic:'#2e7d32',yield:'#cc7700',hardening:'#e65100',necking:'#b71c1c',void:'#b71c1c',coalescence:'#b71c1c',crack:'#b71c1c'}[ph]||'#8090a0';
     if(t>=FRACTURE_T){
-      A('line',{x1:dx,y1:dy,x2:dx,y2:PT+CH,stroke:'#c0392b','stroke-width':2.5,'stroke-linecap':'round'});
-      const r=5;A('path',{d:`M${dx-r},${dy-r}L${dx+r},${dy+r}M${dx+r},${dy-r}L${dx-r},${dy+r}`,stroke:'#c0392b','stroke-width':3,'stroke-linecap':'round',fill:'none'});
+      M('line',{x1:dx,y1:dy,x2:dx,y2:PT+CH,stroke:'#c0392b','stroke-width':2.5,'stroke-linecap':'round'});
+      const r=5;M('path',{d:`M${dx-r},${dy-r}L${dx+r},${dy+r}M${dx+r},${dy-r}L${dx-r},${dy+r}`,stroke:'#c0392b','stroke-width':3,'stroke-linecap':'round',fill:'none'});
       const lbl='Broken',bw=40,lx=Math.min(dx-bw-10,W-PR-bw);
-      A('rect',{x:lx,y:dy-11,width:bw,height:16,rx:3,fill:'var(--bg)',stroke:'#c0392b','stroke-width':.8,opacity:.95});
-      A('text',{x:lx+bw/2,y:dy-3,'font-size':9,'text-anchor':'middle','dominant-baseline':'central',fill:'#c0392b','font-family':'Barlow Condensed,sans-serif','font-weight':700}).textContent=lbl;
-      hot(lx-2,dy-14,bw+8,24,'dot');
+      M('rect',{x:lx,y:dy-11,width:bw,height:16,rx:3,fill:'var(--bg)',stroke:'#c0392b','stroke-width':.8,opacity:.95});
+      M('text',{x:lx+bw/2,y:dy-3,'font-size':9,'text-anchor':'middle','dominant-baseline':'central',fill:'#c0392b','font-family':'Barlow Condensed,sans-serif','font-weight':700}).textContent=lbl;
+      hotM(lx-2,dy-14,bw+8,24,'dot');
     }else{
-      A('circle',{cx:dx,cy:dy,r:5.5,fill:dc,stroke:'#fff','stroke-width':2});
+      M('circle',{cx:dx,cy:dy,r:5.5,fill:dc,stroke:'#fff','stroke-width':2});
       if(t>3){
         const l1=fmtStress(cur.sig),l2=`ε = ${cur.eps.toFixed(2)}%`,bw=Math.max(62,Math.max(l1.length,l2.length)*4.6+10);
         const fixed=[lay.sy,lay.opt,lay.e,lay.off,{x:suX-2-suW,y:PT+19,w:suW+2,h:13}].filter(Boolean);
@@ -2550,13 +2860,15 @@ function drawSS(t){
         spots.push([Math.max(PL+2,dx-bw-12),Math.max(PT+30,dy-26)],[Math.max(PL+2,dx-bw-12),Math.min(dy+26,PT+CH-14)]);
         const free=([x,y])=>fixed.every(r=>x-2>=r.x+r.w+2||x-2+bw<=r.x-2||y-11>=r.y+r.h+2||y+11<=r.y-2);
         const [lx,ly]=spots.find(free)||spots[0];   // first spot that does not cover a label
-        A('rect',{x:lx-2,y:ly-11,width:bw,height:22,rx:3,fill:'var(--bg)',stroke:dc,'stroke-width':.8,opacity:.95});
-        A('text',{x:lx+1,y:ly,'font-size':8,fill:dc,'font-family':'Barlow Condensed,sans-serif','font-weight':700}).textContent=l1;
-        A('text',{x:lx+1,y:ly+9,'font-size':8,fill:dc,'font-family':'Barlow,sans-serif'}).textContent=l2;
+        M('rect',{x:lx-2,y:ly-11,width:bw,height:22,rx:3,fill:'var(--bg)',stroke:dc,'stroke-width':.8,opacity:.95});
+        M('text',{x:lx+1,y:ly,'font-size':8,fill:dc,'font-family':'Barlow Condensed,sans-serif','font-weight':700}).textContent=l1;
+        M('text',{x:lx+1,y:ly+9,'font-size':8,fill:dc,'font-family':'Barlow,sans-serif'}).textContent=l2;
       }
-      hot(dx-9,dy-14,t>3?90:20,26,'dot');
+      hotM(dx-9,dy-14,t>3?90:20,26,'dot');
     }
-  }
+    };
+  ssView={key,update};
+  update(t);
 }
 
 /* ---- beta notice: opens on every load; the BETA badge reopens it ---- */
@@ -2575,7 +2887,7 @@ function initBeta(){
   openBeta();
 }
 function initPages(){
-  buildStageTable();initStageModal();initTour();initSS();initBeta();buildStandardsTable();updateSpeedRec();
+  initBestPractices();initStageModal();initTour();initSS();initBeta();buildStandardsTable();updateSpeedRec();
   initCmpSide('cmpA',cmpA);initCmpSide('cmpB',cmpB);updateCmp();
   const tabs=$('tabs');
   tabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>swTab(b.dataset.tab)));
@@ -2645,16 +2957,14 @@ function removeBolt(){
 function startTest(){
   if(!boltMounted||busy())return;
   if(running){running=false;paused=true;hudDirty=true;updateButtons();return;}
-  const steps=resetSteps();
-  const fromBroken=T>=FRACTURE_T;
-  tasks=steps.concat([tDo(()=>beginRun(RUN_END_T))]);
-  if(!fromBroken&&T>0&&T<FRACTURE_T)tasks=[tDo(()=>beginRun(RUN_END_T))];   // resume from here
+  const resume=T>0&&T<FRACTURE_T;                               // paused mid-test: carry on from here
+  tasks=(resume?[]:resetSteps()).concat([tDo(()=>beginRun(RUN_END_T))]);
   updateButtons();
 }
 function runToStage(key){
   if(!boltMounted||busy())return;
   const target=STAGES.find(s=>s.key===key);if(!target)return;
-  const stop=Math.max(1,Math.round((target.t0+target.t1)/2));
+  const stop=clamp(Math.round((target.t0+target.t1)/2),1,RUN_END_T);
   running=false;paused=false;
   tasks=resetSteps().concat([tDo(()=>beginRun(stop))]);
   updateButtons();
@@ -2673,7 +2983,7 @@ function updateButtons(){
   $('btn-reset').disabled=!boltMounted||b||(T<=0);
   $('main-sl').disabled=!boltMounted||b;
   document.querySelectorAll('#stage-btn-row button').forEach(x=>{x.disabled=!boltMounted||b;});
-  $('btn-start').textContent=running?'❚❚ Pause':T>=FRACTURE_T?'▶ New test':T>0?'▶ Resume':'▶ Start test';
+  setText($('btn-start'),running?'❚❚ Pause':T>=FRACTURE_T?'▶ New test':T>0?'▶ Resume':'▶ Start test');
 }
 
 /* =====================================================================
@@ -2704,9 +3014,9 @@ function wireUI(){
   commitNumber('spd-val',SPD_MIN,SPD_MAX,v=>{testSpeed=v;},updateSpdUI,false);
 
   $('u-tgl').addEventListener('change',()=>{
-    const old=getG().label,snap=cmpSnapshot();
+    const old=getG(),snap=cmpSnapshot();
     units=$('u-tgl').checked?'imperial':'metric';
-    gradeIdx=Math.max(0,gradesFor(mat).findIndex(g=>g.label===old));
+    gradeIdx=matchGrade(gradesFor(mat),old);
     fillSelect('c-grade',gradesFor(mat),gradeIdx);
     diameter=snapToUnitStep(diameter,DIA_STEP,0.125,DIA_MIN,DIA_MAX);
     gaugeLength=snapToUnitStep(gaugeLength,GL_STEP,0.25,GL_MIN,GL_MAX);
@@ -2724,11 +3034,19 @@ function wireUI(){
     if(T>0&&T<FRACTURE_T)paused=true;
     hudDirty=true;updateButtons();
   });
-  $('t-labels').addEventListener('click',()=>{labelsOn=!labelsOn;$('t-labels').setAttribute('aria-pressed',labelsOn);});
+  $('t-labels').addEventListener('click',()=>{labelsOn=!labelsOn;invalidate();$('t-labels').setAttribute('aria-pressed',labelsOn);});
   $('t-stress').addEventListener('click',()=>{showStress=!showStress;$('t-stress').setAttribute('aria-pressed',showStress);});
   $('views').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{userMoved=false;setView(b.dataset.view);}));
   $('pc-x').addEventListener('click',()=>{$('partcard').hidden=true;labelEls.forEach(l=>l.b.classList.remove('on'));});
   buildStageButtons();buildTrack();
+  document.addEventListener('keydown',e=>{          // Space: mount / start / pause, R: reset, 1-4: camera view
+    if(tab!=='sim'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!$('sv-modal').hidden||$('beta-ov').classList.contains('on'))return;
+    if(e.target.closest&&e.target.closest('button,input,select,a,[role=button]'))return;
+    const view=$('views').children['1234'.indexOf(e.key)];
+    if(e.key===' '){e.preventDefault();if(boltMounted)startTest();else mountBolt();}
+    else if(e.key==='r'||e.key==='R')resetTest();
+    else if(view)view.click();
+  });
   if(window.matchMedia){
     const mq=matchMedia('(prefers-color-scheme: dark)');
     (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(()=>{hudDirty=true;});
@@ -2740,16 +3058,23 @@ function wireUI(){
 /* =====================================================================
    FRAME LOOP
    ===================================================================== */
-let lastT=performance.now(),sig='';
+let lastT=performance.now(),sig='',shadowY=NaN,drawnLast=false,displayAt=0;
+const seen=new Float64Array(12);
+/* has anything that is visible in the 3D view changed since the last drawn frame? */
+function sceneChanged(){
+  const c=MAT.bolt.color,e=MAT.bolt.emissive;let changed=false;
+  [cam.r,cam.theta,cam.phi,cam.target.x,cam.target.y,cam.target.z,moving.position.y,freezeBolt?frozenT:T,bolt?bolt.mountOffset:-1,
+   c.r+c.g*7+c.b*49,e.r,boltMounted?1:0].forEach((v,i)=>{if(seen[i]!==v){seen[i]=v;changed=true;}});
+  return changed;
+}
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
-  if(tab!=='sim')return;
+  const elapsed=now-lastT,dt=Math.min(.05,elapsed/1000);lastT=now;
+  if(tab!=='sim'){drawnLast=false;return;}
   // test clock
   if(running){
-    const rate=1000/Math.max(15,270/testSpeed)*(tour.on?.55:1),prev=T;
+    const rate=1000/Math.max(15,270/testSpeed)*(tour.on?.55:1);
     T=Math.min(stopAt,T+dt*rate);
-    if(prev<FRACTURE_T&&T>=FRACTURE_T){shake=1;shakeT=0;}
     if(T>=stopAt){running=false;paused=false;}
     hudDirty=true;
   }
@@ -2757,49 +3082,50 @@ function frame(now){
   tourTick(dt);
   if(afterIdle.length&&!busy())afterIdle.shift()();
   // bolt slide
-  if(bolt)bolt.mountOffset+=clamp(boltTarget-bolt.mountOffset,-dt*1.0,dt*1.0);
-  if(shake>0){shake*=Math.exp(-dt*7);shakeT+=dt;if(shake<.01)shake=0;}
+  if(bolt)bolt.mountOffset+=clamp(boltTarget-bolt.mountOffset,-dt,dt);
   if(hudDirty){hudDirty=false;refreshHUD();}
-  const s=[boltMounted,busy(),running,T>0,T>=FRACTURE_T].join();
+  const s=(boltMounted?1:0)+(busy()?2:0)+(running?4:0)+(T>0?8:0)+(T>=FRACTURE_T?16:0);
   if(s!==sig){sig=s;updateButtons();}
   applyScene(dt);updateCamera(dt);
-  if(texDirty)drawDisplays();
+  // the machine's two screens refresh 10 times a second, like real readouts: redrawing and uploading them is costly
+  if(texDirty&&(!running||now-displayAt>=100)){displayAt=now;drawDisplays();}
+  const changed=sceneChanged();
+  if(!changed&&!needsDraw){drawnLast=false;return;}
+  needsDraw=false;
+  if(!(Math.abs(moving.position.y-shadowY)<1)){shadowY=moving.position.y;renderer.shadowMap.needsUpdate=true;}
   updateLabels();
   renderer.render(scene,camera);
+  if(drawnLast)watchSpeed(elapsed);
+  drawnLast=true;
 }
 
 function initGL(){
   if(typeof THREE==='undefined'){$('gl-fail').hidden=false;return false;}
   try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true,powerPreference:'high-performance'});}
   catch(e){$('gl-fail').hidden=false;return false;}
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   scene=new THREE.Scene();
   camera=new THREE.PerspectiveCamera(32,1,1,30000);
   makeMaterials();makeEnv();makeLights();buildMachine();
   GLOK=true;
   rebuildFixtures();buildLabels();initControls();resize();setView('machine',true);
-  new ResizeObserver(()=>{resize();drawHUDChart();}).observe($('stage'));
+  new ResizeObserver(()=>{const st=$('stage');if(st.clientWidth!==viewW||st.clientHeight!==viewH){quality=1;resize();}}).observe($('stage'));
+  // a browser may take the GPU away (sleep, driver reset): rebuild what lived only there
+  $('gl').addEventListener('webglcontextlost',e=>e.preventDefault());
+  $('gl').addEventListener('webglcontextrestored',()=>{makeEnv();shadowY=NaN;texDirty=true;invalidate();});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawNameplate();texDirty=true;invalidate();});
   return true;
 }
 
-/* ---- full screen + side-panel tabs ---- */
-let fsOn=false,sideTab='live';
-function showSideTab(k){
-  sideTab=k;
-  document.querySelectorAll('#side [data-sp]').forEach(e=>e.classList.toggle('sp-on',e.dataset.sp===k));
+/* ---- open in new tab + side-panel tabs ---- */
+function showSideTab(k){              // on small screens the curve has a tab of its own
+  $('side').dataset.tab=k;
+  document.querySelectorAll('#side [data-sp]').forEach(e=>e.classList.toggle('sp-on',e.dataset.sp===k||(k==='curve'&&e.id==='card-curve')));
   document.querySelectorAll('#sidetabs button').forEach(b=>{const on=b.dataset.spt===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
   hudDirty=true;
 }
-function setFS(on){
-  fsOn=on;
-  $('app').classList.toggle('fs',on);
-  document.documentElement.classList.toggle('fs-lock',on);
-  requestAnimationFrame(()=>{resize();drawHUDChart();requestAnimationFrame(resize);});
-}
-const isEmbedded=()=>{try{return window.self!==window.top;}catch(e){return true;}};
 /* The full-screen layout is now the normal interface. The Full screen button only opens the tool in its own
    browser tab, fully separate from any host page. Returns true if the tab opened. */
 function openStandalone(){
@@ -2826,16 +3152,16 @@ function initFS(){
   $('fs-btn').addEventListener('click',openInNewTab);
   document.querySelectorAll('#sidetabs button').forEach(b=>b.addEventListener('click',()=>showSideTab(b.dataset.spt)));
   showSideTab('live');
+  matchMedia('(max-width:980px)').addEventListener('change',()=>{if($('side').dataset.tab==='curve')showSideTab('live');});
 }
 
 /* ---- boot ---- */
 wireUI();
 initPages();
 initFS();
-setFS(true);   // the full-screen layout is the default interface
 initGL();
 updateNotice();refreshAll();
-if(GLOK){drawDisplays();requestAnimationFrame(frame);}
+if(GLOK){drawDisplays();requestAnimationFrame(frame);setTimeout(ensureStageThumbs,600);}
 })();
 
 </script>
