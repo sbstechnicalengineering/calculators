@@ -52,12 +52,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 #app{display:flex;flex-direction:column;position:fixed;inset:0;z-index:3000;overflow:hidden;background:var(--bg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
 /* header */
-.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:.3rem 1rem;background:var(--bg);border-bottom:3px solid var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:6}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 14px;min-height:44px;background:var(--bg);border-bottom:3px solid var(--orange);box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;z-index:6}
 .logo{text-decoration:none;cursor:pointer;background:#fff;border-radius:6px;padding:2px 5px;display:flex;line-height:0}
 .logo img{height:28px;width:auto;display:block}
 .vr{width:1px;height:26px;background:var(--line)}
 .ttl{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--title)}
-.sub{display:none}
 .hdr-actions{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .units{display:flex;align-items:center;gap:8px;font:600 12px 'Barlow',sans-serif;color:var(--ink2)}
 .tgl{position:relative;width:34px;height:18px;flex-shrink:0}
@@ -70,24 +69,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 
 /* spec bar */
 .cfg{background:var(--bg2);border-bottom:1px solid var(--line);padding:6px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.cg{display:flex;flex-direction:column;gap:3px;flex:1;min-width:104px}
+.cg{display:flex;flex-direction:column;gap:2px;flex:1;min-width:112px}
 .cg>label{font:600 11px 'Barlow',sans-serif;letter-spacing:.2px;color:var(--ink2)}
 .cg select,.cg input[type=number]{font:12px 'Inter',sans-serif;padding:5px 7px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);height:28px;width:100%}
 .cg select:disabled,.cg input:disabled{opacity:.55;cursor:not-allowed}
 .stepper{display:flex;align-items:stretch;background:var(--bg);border:1px solid var(--line2);border-radius:7px;overflow:hidden;height:28px}
-.stepper button{background:var(--navy);border:0;color:#fff;font-size:15px;font-weight:700;width:28px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
+.stepper button{background:var(--navy);border:0;color:#fff;font-size:15px;font-weight:700;width:25px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
 .stepper button:hover:not(:disabled){background:var(--orange)}
 .stepper button:disabled{opacity:.4;cursor:not-allowed;background:#7c8a99}
-.stepper input{flex:1;min-width:0;text-align:center;font:700 14px 'Barlow Condensed',sans-serif;color:var(--ink);border:0;border-left:1px solid var(--line2);border-right:1px solid var(--line2);background:transparent;border-radius:0;padding:0 4px;-moz-appearance:textfield;height:auto}
+.stepper input{flex:1;min-width:0;text-align:center;font:700 14px 'Barlow Condensed',sans-serif;color:var(--ink);border:0;border-left:1px solid var(--line2);border-right:1px solid var(--line2);background:transparent;border-radius:0;padding:0 2px;-moz-appearance:textfield;height:auto}
 .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.cinfo{font-size:11px;color:var(--ink2);flex:1 1 150px;min-width:150px;padding-bottom:4px}
+.strip{display:flex;flex-wrap:wrap;background:var(--bg2);border-bottom:1px solid var(--line)}
+.cinfo{font-size:11.5px;color:var(--ink2);padding:3px 14px;white-space:nowrap}
+.cinfo b{color:var(--ink)}
 .btn{background:var(--orange);color:#fff;border:1px solid var(--orange);border-radius:7px;padding:0 14px;height:30px;font:600 12px 'Inter',sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:background .15s,transform .1s}
 .btn:hover:not(:disabled){background:#d06a1a}
 .btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
 .btn.ghost:hover:not(:disabled){background:var(--bg3)}
-.notice{background:var(--orange-pale);color:#8a4a12;border-left:3px solid var(--orange);font-size:11.5px;padding:4px 14px}
+.notice{background:var(--orange-pale);color:#8a4a12;border-left:3px solid var(--orange);font-size:11.5px;padding:4px 14px;flex:1 1 auto}
 .notice.ok{background:#e6f4ea;color:#2e7d32;border-left-color:#2e7d32}
 :root[data-theme="dark"] .notice{background:#33261a;color:#f3c79a}
 :root[data-theme="dark"] .notice.ok{background:#1b2e20;color:#8fd494}
@@ -140,8 +141,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .sidetabs button{flex:1;background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:7px 6px;color:var(--ink2)}
 .sidetabs button:hover{color:var(--ink)}
 .sidetabs button.on{color:var(--title);border-bottom-color:var(--orange)}
-#card-curve.sp-on{display:flex;flex-direction:column;flex:1 0 auto}   /* never squeezed: the panel scrolls instead */
-#card-curve .sswrap{flex:1 0 auto;display:flex;align-items:center;justify-content:center}
+#card-curve.sp-on{display:flex;flex-direction:column;flex:1 0 auto}
+#card-curve .sswrap{flex:1 0 210px}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
 .card-h{font:700 15px 'Barlow',sans-serif;color:var(--title);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pill{font:600 12.5px 'Inter',sans-serif;padding:3px 11px;border-radius:999px;background:var(--bg3);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
@@ -160,7 +161,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .warn{display:none;margin-top:10px;font-size:13px;color:var(--bad);background:var(--bad-bg);border-radius:6px;padding:6px 8px}
 .warn.on{display:block}
 .sswrap{position:relative}
-#ssvg{display:block;width:100%;height:auto;aspect-ratio:330/230;max-height:440px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+#ssvg{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 #ssvg [data-tip]{cursor:help}
 #ssvg g[data-tip]:focus-visible{outline:none}
 #ssvg g[data-tip]:focus-visible rect{stroke:var(--orange);stroke-width:2}
@@ -187,7 +188,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visib
 .sbtns button.act .ic{background:rgba(255,255,255,.22);color:#fff}
 @media (prefers-reduced-motion:reduce){.sbtns button{transition:none}.sbtns button:hover:not(:disabled){transform:none}}
 .pill .pi{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:4px}
-.sn .pi{display:inline-block;width:15px;height:15px;vertical-align:-3px;margin-right:5px}
 .sbtn-note{display:block;text-align:center;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 dl.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13.5px}
 dl.spec dt{color:var(--ink2)}
@@ -209,18 +209,25 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
   .transport{gap:6px}
 }
 /* tabs + content pages */
-.tabs{display:flex;flex-wrap:wrap;background:var(--bg2);border-bottom:1px solid var(--line);padding:0 8px}
-.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:5px 14px;color:var(--ink2)}
+.tabs{display:flex;align-self:stretch;margin-left:6px}
+.tabs button{background:transparent;border:0;border-bottom:3px solid transparent;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.3px;padding:3px 11px 0;color:var(--ink2);white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{color:var(--title);border-bottom-color:var(--orange)}
 .work[hidden],.page[hidden]{display:none}
-#app.nosim .cfg,#app.nosim .notice{display:none}
+#app.nosim .cfg,#app.nosim .strip{display:none}
 .page{flex:1;min-height:0;overflow:auto;background:var(--bg)}
-.bp-wrap{max-width:1120px;margin:0 auto;padding:18px 20px 30px}
+.bp-wrap{max-width:1320px;margin:0 auto;padding:12px 20px 14px}
+.bp-head{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:8px}
+.bp-head .h2{margin:0}
+.stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stage-card{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12px}
+.stage-card.warnc{border-color:var(--orange);background:rgba(232,119,34,.08)}
+.stage-card .stage-name{margin-bottom:2px}
+.stage-card .pi{width:15px;height:15px;vertical-align:-3px;margin-right:5px}
+.stage-card .stage-desc{line-height:1.42}
 .h2{font:700 18px/1.2 'Barlow Condensed',sans-serif;color:var(--title);margin:0 0 4px}
-.h2.sp{margin-top:26px;margin-bottom:8px}
 .h3{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title);margin-bottom:4px}
-.lead{font-size:13px;color:var(--ink2);line-height:1.6;margin:0 0 12px}
+.lead{font-size:13px;color:var(--ink2);line-height:1.5;margin:0 0 10px}
 .lnk{color:var(--title);font-weight:700}
 .bp-b b,.lead b{color:var(--ink)}
 .ug-grid,.bp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -235,8 +242,7 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .stage-table th{background:var(--navy);color:#fff;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.3px;text-align:left;padding:8px 10px}
 .stage-table td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .stage-table tr:last-child td{border-bottom:0}
-.stage-icon-cell{width:178px}
-.stage-3d{display:flex;flex-direction:column;align-items:center;gap:3px;width:166px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 3px;cursor:pointer}
+.stage-3d{display:flex;flex-direction:column;align-items:center;gap:1px;width:132px;flex:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 3px;cursor:pointer}
 .stage-3d:hover{border-color:var(--orange)}
 .s3d-fig{display:block;width:100%;aspect-ratio:2/1}
 .s3d-fig canvas{display:block;width:100%;height:auto;border-radius:5px}
@@ -247,7 +253,7 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .modal-card h3{font:700 20px 'Barlow Condensed',sans-serif;color:var(--title);margin:0 34px 8px 0}
 .modal-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;border:0;background:var(--bg3);color:var(--ink);font-size:15px}
 .modal-x:hover{background:var(--line2)}
-.sv-stage{width:100%;aspect-ratio:2/1;min-height:220px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));border:1px solid var(--line)}
+.sv-stage{width:100%;aspect-ratio:2/1;min-height:200px;max-height:calc(100vh - 290px);border-radius:10px;overflow:hidden;background:linear-gradient(180deg,var(--stage-a),var(--stage-b));border:1px solid var(--line)}
 .sv-wrap{position:relative}
 #sv-section{position:absolute;left:10px;top:10px;z-index:2;font-size:12.5px;padding:6px 12px}
 .sv-sec{font-size:13px;color:var(--ink);line-height:1.55;margin:10px 0 0;padding:8px 12px;background:var(--bg3);border-left:3px solid var(--navy);border-radius:6px}
@@ -263,27 +269,25 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .sv-hint{font-size:11px;color:var(--ink2);margin-top:8px}
 
 .stage-name{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title)}
-.stage-table .stage-name .sn{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .stage-desc{color:var(--ink2);line-height:1.5}
 .std-code{font:700 14px 'Barlow Condensed',sans-serif;color:var(--title);white-space:nowrap}
-.stage-row-warn{background:rgba(232,119,34,.1)}
-.stage-warn-badge{display:inline-flex;background:var(--orange);color:#fff;border-radius:4px;font-size:9.5px;font-weight:700;padding:1px 5px;white-space:nowrap}
 .std-link{display:inline-block;border:1px solid var(--line2);border-radius:7px;padding:4px 10px;font:600 11.5px 'Inter',sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap}
 .std-link:hover{background:var(--bg3);border-color:var(--orange)}
-.cmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:6px 0 14px}
+.cmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:4px 0 12px}
 .cmp-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .cmp-sel-lbls,.cmp-sel-row{display:flex;gap:6px}
 .cmp-sel-lbls span{flex:1;font:600 11px 'Barlow',sans-serif;color:var(--ink2);padding-left:2px}
 .cmp-sel-row select{flex:1;min-width:0;font:12px 'Inter',sans-serif;padding:5px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);height:30px}
-.cmp-col svg{background:var(--bg2);border:1px solid var(--line);border-radius:8px;max-width:480px;height:auto}
+.cmp-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px;align-items:center}
+.cmp-main svg{display:block;background:var(--bg2);border:1px solid var(--line);border-radius:8px;height:auto}
 .cmp-table{width:100%;border-collapse:collapse;font-size:12.5px}
-.cmp-table td{padding:5px 3px;border-bottom:1px solid var(--line)}
+.cmp-table td{padding:4px 3px;border-bottom:1px solid var(--line)}
 .cmp-table td:first-child{color:var(--ink2)}
 .cmp-table td:last-child{text-align:right;font:700 14px 'Barlow Condensed',sans-serif;color:var(--title)}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:var(--navy);color:#fff;font:700 11px 'Barlow Condensed',sans-serif;border:0;padding:0;margin-left:6px;vertical-align:middle;flex-shrink:0}
 .ib:hover{background:var(--orange)}
 .cmp-delta{font-size:12.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;line-height:1.7}
-.cmp-col .btn{align-self:flex-start;margin-top:4px}
+.cmp-gl .btn{margin-left:auto}
 .cmp-gl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .cmp-gl label{font:600 12.5px 'Barlow',sans-serif;color:var(--ink2)}
 .cmp-gl .stepper{width:150px}
@@ -292,21 +296,24 @@ dl.spec dd.sb{color:var(--ink2);font-weight:500;font-style:italic;opacity:.75}
 .tip-t{font:700 15px 'Barlow Condensed',sans-serif;color:var(--title);margin:0 14px 5px 0}
 .tip-b{font-size:12.5px;color:var(--ink2);line-height:1.6}
 .tip-x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:14px;color:var(--ink2);width:24px;height:24px}
-.vid{position:relative;width:100%;max-width:760px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,35,.25)}
+.rl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+.rl .bp-card{margin-bottom:12px;overflow-wrap:anywhere}
+.vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,35,.25)}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 @media (max-width:980px){
   .ug-grid,.bp-grid{grid-template-columns:repeat(2,1fr)}
-  .cmp-wrap{grid-template-columns:1fr}
+  .cmp-wrap,.rl{grid-template-columns:1fr}
+  .stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:620px){
-  .ug-grid,.bp-grid{grid-template-columns:1fr}
+  .ug-grid,.bp-grid,.stage-grid{grid-template-columns:minmax(0,1fr)}
   .tabs button{font-size:13px}
   .bp-wrap{padding:14px 14px 26px}
 }
 
-.tour-promo{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:14px 16px;margin:4px 0 20px}
+.tour-promo{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:12px 16px;margin:4px 0 12px}
 .tour-promo>div{flex:1;min-width:260px}
-.tour-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink)}
+.tour-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 22px;margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink)}
 .tour-promo .btn{height:36px;font-size:13px;padding:0 18px}
 .tour{position:absolute;left:12px;bottom:12px;z-index:6;width:min(410px,calc(100% - 24px));background:var(--bg);border:1px solid var(--line2);border-left:4px solid var(--orange);border-radius:10px;padding:9px 12px 8px;box-shadow:0 8px 28px rgba(0,0,0,.3)}
 .tour[hidden]{display:none}
@@ -361,9 +368,55 @@ html,body{overflow:hidden}
   .met b{font-size:16px}
   .card{padding:8px 12px}
   .warn{margin-top:6px;font-size:12px}
-  .sbtns button{min-height:64px;padding:8px 6px}
+  .sbtns{gap:6px}
+  .sbtns button{min-height:58px;padding:6px 6px;gap:4px}
+  .sbtns button .ic{width:25px;height:25px}
+  .sbtn-note{margin-top:6px}
 }
-@media (max-width:560px){.fsbtn .fs-lbl{display:none}.fsbtn{padding:0 8px}}
+#sidetabs [data-spt=curve]{display:none}
+@media (max-width:1320px){.fsbtn .fs-lbl{display:none}.tabs button{padding:3px 8px 0}.hdr-actions{gap:10px}}
+@media (max-width:1180px){
+  .tabs{order:3;flex:1 0 100%;margin:0;overflow-x:auto}
+  .tabs button{padding:4px 11px}
+}
+/* small screens: the curve gets its own tab, and once a bolt is mounted its locked settings step aside */
+@media (max-width:980px){
+  #sidetabs [data-spt=curve]{display:block}
+  #side[data-tab=live] #card-curve{display:none}
+  .sbtn-note{display:none}
+}
+@media (max-width:620px){
+  .hdr{gap:6px 8px;padding:3px 10px 0}
+  .ttl,.vr{display:none}
+  .logo img{height:24px}
+  .side{gap:7px;padding-bottom:6px}
+  .card{padding:7px 12px}
+  .big{margin:0}
+  .big b{font-size:28px}
+  .met{gap:3px 10px}
+  .met b{font-size:16px}
+  dl.spec{gap:2px 12px;font-size:12.5px}
+  .foot{display:none}
+  #card-curve .sswrap{flex-basis:170px}
+  .stage-3d{width:112px}
+  .units{font-size:11px;gap:5px}
+  .tabs button{padding:3px 8px}
+  .cfg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 8px;padding:5px 10px}
+  .cfg>.cg{min-width:0;grid-column:span 2}
+  .cfg>.cg:nth-child(-n+2){grid-column:span 3}
+  #app.mounted .cfg>.cg:nth-child(-n+4){display:none}
+  #app.mounted .cfg>.cg{grid-column:1/-1;flex-direction:row;align-items:center}
+  #app.mounted .cfg>.cg .stepper{flex:1}
+  .runbar{grid-column:1/-1;gap:5px}
+  .runbar .cg>label{display:none}
+  .runbar>.cg:first-child .btn{flex:1;justify-content:center}
+  .runbar .cg:first-child{flex:1 1 100%!important}
+  .cinfo{display:none}
+  .sbtns button{min-height:32px;padding:4px}
+  .sbtns button .ic{display:none}
+  .card p{font-size:12.5px;line-height:1.4}
+  .cmp-main{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -373,8 +426,14 @@ html,body{overflow:hidden}
   <div class="vr"></div>
   <div>
     <div class="ttl">Bolt Tensile Strength Simulator</div>
-    <div class="sub">Tensile Testing Learning Tool</div>
   </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" id="tab-ug" data-tab="ug" aria-selected="false" tabindex="-1">User guide</button>
+    <button type="button" role="tab" id="tab-sim" data-tab="sim" class="on" aria-selected="true">3D simulation</button>
+    <button type="button" role="tab" id="tab-cmp" data-tab="cmp" aria-selected="false" tabindex="-1">Compare grades</button>
+    <button type="button" role="tab" id="tab-bp" data-tab="bp" aria-selected="false" tabindex="-1">Best practices</button>
+    <button type="button" role="tab" id="tab-rl" data-tab="rl" aria-selected="false" tabindex="-1">Real life</button>
+  </nav>
   <div class="hdr-actions"><button class="beta-badge" id="beta-badge-btn" type="button" aria-haspopup="dialog">BETA</button>
   <div class="units"><span>Metric</span><label class="tgl"><input type="checkbox" id="u-tgl" aria-label="Switch between metric and imperial units"><span class="sl"></span></label><span>Imperial</span></div>
   <button class="fsbtn" id="fs-btn" type="button" aria-label="Open in a new tab" title="Open in a new tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="fs-lbl" id="fs-lbl">Full screen</span></button></div>
@@ -389,27 +448,18 @@ html,body{overflow:hidden}
     <div class="stepper"><button id="gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="gl-val" value="25" step="0.01" inputmode="decimal"><button id="gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
   <div class="cg"><label id="spd-label" for="spd-val">Speed (mm/min)</label>
     <div class="stepper"><button id="spd-minus" type="button" aria-label="Decrease speed">−</button><input type="number" id="spd-val" value="3" step="0.01" inputmode="decimal"><button id="spd-plus" type="button" aria-label="Increase speed">+</button></div></div>
-  <div class="cinfo" id="c-info"></div>
   <div class="runbar">
     <div class="cg" style="flex:0 0 auto;min-width:auto"><label>Bolt</label>
       <div style="display:flex;gap:6px"><button class="btn" id="btn-mount" type="button">Mount bolt</button><button class="btn ghost" id="btn-remove" type="button" disabled>Remove bolt</button></div></div>
     <div class="cg tp"><label for="main-sl">Test</label>
       <div class="transport">
-        <button class="btn" id="btn-start" type="button" disabled>▶ Start test</button>
-        <button class="btn ghost" id="btn-reset" type="button">↺ Reset</button>
+        <button class="btn" id="btn-start" title="Space" type="button" disabled>▶ Start test</button>
+        <button class="btn ghost" id="btn-reset" title="R" type="button">↺ Reset</button>
         <div class="trk"><input type="range" id="main-sl" min="0" max="100" value="0" step="0.5" disabled aria-label="Test progress"></div>
       </div></div>
   </div>
 </section>
-<div class="notice" id="notice" role="status"></div>
-<nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
-  <button type="button" role="tab" id="tab-ug" data-tab="ug" aria-selected="false" tabindex="-1">User guide</button>
-  <button type="button" role="tab" id="tab-sim" data-tab="sim" class="on" aria-selected="true">3D simulation</button>
-  <button type="button" role="tab" id="tab-cmp" data-tab="cmp" aria-selected="false" tabindex="-1">Compare grades</button>
-  <button type="button" role="tab" id="tab-bp" data-tab="bp" aria-selected="false" tabindex="-1">Best practices</button>
-  <button type="button" role="tab" id="tab-rl" data-tab="rl" aria-selected="false" tabindex="-1">Real life, not a simulation</button>
-</nav>
-
+<div class="strip"><div class="notice" id="notice" role="status"></div><div class="cinfo" id="c-info"></div></div>
 <main class="work" id="tc-sim" aria-labelledby="tab-sim">
   <section class="stage" id="stage" aria-label="3D tensile testing machine">
     <canvas id="gl" tabindex="0" aria-label="Interactive 3D tensile testing machine. Drag to orbit, scroll to zoom, arrow keys to rotate."></canvas>
@@ -450,6 +500,7 @@ html,body{overflow:hidden}
   <aside class="side" id="side" aria-label="Live test data">
     <nav class="sidetabs" id="sidetabs" role="tablist" aria-label="Side panel sections">
       <button type="button" role="tab" data-spt="live">Live data</button>
+      <button type="button" role="tab" data-spt="curve">Curve</button>
       <button type="button" role="tab" data-spt="stages">Stages</button>
       <button type="button" role="tab" data-spt="specs">Specs</button>
     </nav>
@@ -512,10 +563,11 @@ html,body{overflow:hidden}
   </div>
   <div class="ug-grid">
     <div class="ug-card"><div class="bp-t">What is this tool?</div><div class="bp-b">A 3D model of a tensile test on a bolt. The bolt is pulled in a straight line until it stretches, yields, necks and breaks, so you can see how a fastener's rated strength is measured on a universal testing machine.</div></div>
-    <div class="ug-card"><div class="bp-t">Getting around the tool</div><div class="bp-b"><b>User guide</b> is this page. <b>3D simulation</b> is the machine, and its <b>Guided tour</b> button replays the walkthrough any time. <b>Compare grades</b> puts two bolts side by side and can load either into the machine. <b>Best practices</b> covers what to know when running or reading a test. <b>Real life, not a simulation</b> sets the model beside a real test.</div></div>
+    <div class="ug-card"><div class="bp-t">Getting around the tool</div><div class="bp-b"><b>User guide</b> is this page. <b>3D simulation</b> is the machine, and its <b>Guided tour</b> button replays the walkthrough any time. <b>Compare grades</b> puts two bolts side by side and can load either into the machine. <b>Best practices</b> covers what to know when running or reading a test. <b>Real life</b> sets the model beside a real test.</div></div>
     <div class="ug-card"><div class="bp-t">Stress colour</div><div class="bp-b">The bolt shank turns from green (elastic, safe) through orange (yield) to red (necking and failure) as the load rises. Real steel does not change colour. This is a teaching overlay you can switch off with the <b>Stress colour</b> button.</div></div>
     <div class="ug-card"><div class="bp-t">Part labels</div><div class="bp-b">Labels appear as you zoom: the whole machine at a distance, then the load cell and fixtures, then the neck up close. Click one to fly to that part. Switch them off with <b>Part labels</b>.</div></div>
     <div class="ug-card"><div class="bp-t">Why this test matters</div><div class="bp-b">Tensile testing is how manufacturers determine a bolt's rated strength. The Sy (yield strength) and Su (ultimate tensile strength, UTS) values used throughout this tool come from tests like this one.</div></div>
+    <div class="ug-card"><div class="bp-t">Keyboard shortcuts</div><div class="bp-b">In the 3D simulation: <b>Space</b> mounts the bolt, then starts and pauses the test. <b>R</b> resets. <b>1</b> to <b>4</b> switch the camera view. Click the 3D view, then use the <b>arrow keys</b> to rotate and <b>+</b> and <b>−</b> to zoom.</div></div>
   </div>
 </div>
 </section>
@@ -524,30 +576,33 @@ html,body{overflow:hidden}
 <section class="page" id="tc-cmp" role="tabpanel" aria-labelledby="tab-cmp" hidden>
 <div class="bp-wrap">
   <h2 class="h2">Compare grades</h2>
-  <p class="lead">Compare two bolts side by side to see how their strength and stiffness differ. When you find a pair worth testing, load either one straight into the 3D machine. Both graphs use the same stretch scale, so a stretchier bolt visibly stretches further before it breaks.</p>
+  <p class="lead">Pick two bolts to see how strength and stiffness differ, then load either one into the 3D machine. Both graphs share the same stretch scale.</p>
   <div class="cmp-wrap">
     <div class="cmp-col">
       <div class="h3">Configuration A</div>
       <div class="cmp-sel-lbls"><span>Material</span><span>Grade</span><span>Bolt size</span></div>
       <div class="cmp-sel-row"><select id="cmpA-mat" aria-label="Material A"></select><select id="cmpA-grade" aria-label="Grade A"></select><select id="cmpA-size" aria-label="Size A"></select></div>
+      <div class="cmp-main">
       <svg id="cmpA-svg" width="100%" viewBox="0 0 260 150" role="img" aria-label="Stress–strain curve for configuration A"></svg>
       <table class="cmp-table" id="cmpA-tbl"></table>
+      </div>
       <div class="cmp-gl"><label for="cmpA-gl"><span id="cmpA-gl-lbl">Gauge length for the test (mm)</span><button class="ib" type="button" data-spec="gl" aria-label="What is gauge length?">i</button></label>
-        <div class="stepper"><button id="cmpA-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpA-gl" step="0.01" inputmode="decimal"><button id="cmpA-gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
-      <button class="btn ghost" type="button" data-load="A">Test A in the 3D machine</button>
+        <div class="stepper"><button id="cmpA-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpA-gl" step="0.01" inputmode="decimal"><button id="cmpA-gl-plus" type="button" aria-label="Increase gauge length">+</button></div>
+        <button class="btn" type="button" data-load="A">Test A in the 3D machine</button></div>
     </div>
     <div class="cmp-col">
       <div class="h3">Configuration B</div>
       <div class="cmp-sel-lbls"><span>Material</span><span>Grade</span><span>Bolt size</span></div>
       <div class="cmp-sel-row"><select id="cmpB-mat" aria-label="Material B"></select><select id="cmpB-grade" aria-label="Grade B"></select><select id="cmpB-size" aria-label="Size B"></select></div>
+      <div class="cmp-main">
       <svg id="cmpB-svg" width="100%" viewBox="0 0 260 150" role="img" aria-label="Stress–strain curve for configuration B"></svg>
       <table class="cmp-table" id="cmpB-tbl"></table>
+      </div>
       <div class="cmp-gl"><label for="cmpB-gl"><span id="cmpB-gl-lbl">Gauge length for the test (mm)</span><button class="ib" type="button" data-spec="gl" aria-label="What is gauge length?">i</button></label>
-        <div class="stepper"><button id="cmpB-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpB-gl" step="0.01" inputmode="decimal"><button id="cmpB-gl-plus" type="button" aria-label="Increase gauge length">+</button></div></div>
-      <button class="btn ghost" type="button" data-load="B">Test B in the 3D machine</button>
+        <div class="stepper"><button id="cmpB-gl-minus" type="button" aria-label="Decrease gauge length">−</button><input type="number" id="cmpB-gl" step="0.01" inputmode="decimal"><button id="cmpB-gl-plus" type="button" aria-label="Increase gauge length">+</button></div>
+        <button class="btn" type="button" data-load="B">Test B in the 3D machine</button></div>
     </div>
   </div>
-  <div class="h3" style="margin-top:6px">Difference (B − A)</div>
   <div class="cmp-delta" id="cmp-delta"></div>
 </div>
 </section>
@@ -555,11 +610,14 @@ html,body{overflow:hidden}
 <!-- ================= BEST PRACTICES ================= -->
 <section class="page" id="tc-bp" role="tabpanel" aria-labelledby="tab-bp" hidden>
 <div class="bp-wrap">
-  <h2 class="h2">Best practices</h2>
-  <p class="lead">Stages of a tensile test. Every bolt goes through the same sequence on its way to fracture, modelled on the classic specimen tensile-test diagram. Each specimen below is a live 3D render, and you can click one to rotate it and step through the stages. Inside the viewer, every stage also has a <b>Section view</b> button that cuts the bolt open to show the metal grain and what is happening inside. Open the <b>3D simulation</b> tab to run the test and jump to any of these stages.</p>
-  <div class="tscroll" id="stage-table-wrap"></div>
+  <div class="bp-head"><h2 class="h2">Best practices</h2>
+    <div class="seg" id="bp-nav" role="group" aria-label="Best practices sections"><button type="button" data-bp="stages" class="on" aria-pressed="true">Test stages</button><button type="button" data-bp="setup" aria-pressed="false">Setting up</button><button type="button" data-bp="read" aria-pressed="false">Reading results</button><button type="button" data-bp="std" aria-pressed="false">Standards</button></div></div>
+  <div data-bpsec="stages">
+  <p class="lead">Every bolt goes through the same nine stages on its way to fracture. Click a picture to rotate it in 3D, or use <b>Section view</b> inside to see the metal grain.</p>
+  <div class="stage-grid" id="stage-grid"></div>
+  </div>
 
-  <h2 class="h2 sp">Setting up the machine</h2>
+  <div data-bpsec="setup" hidden>
   <div class="bp-grid">
     <div class="bp-card"><div class="bp-t">Pull straight along the bolt's axis</div><div class="bp-b">Look at the <b>Fixtures</b> view: the head holder and nut holder sit on the bolt's centre line, so the pull is purely axial. On a real machine, misalignment adds bending and can lower the measured strength.</div></div>
     <div class="bp-card"><div class="bp-t">Hold the head and the nut properly</div><div class="bp-b">A hardened flat washer sits under the head and another under the nut, and these bear on hardened slotted plates, so the load is spread over flat, hard surfaces as it is in a real test. Test standards also ask for some bare thread between the nut and the smooth part of the bolt (at least one bolt diameter in ISO 898-1), so the test measures the bolt itself.</div></div>
@@ -567,20 +625,24 @@ html,body{overflow:hidden}
     <div class="bp-card"><div class="bp-t">The elastic stretch you see is enlarged</div><div class="bp-b">While it is still springy, a real bolt stretches by only a tiny fraction of a percent, far too little to see. The 3D view enlarges that springy stretch about 10 times so you can follow it. Stretch that stays after the pull is released is shown at its true size. The numbers on screen (force, stress, strain and extension) are always the true values.</div></div>
     <div class="bp-card"><div class="bp-t">Test speed matters</div><div class="bp-b">Real tests pull slowly and steadily, because pulling too fast can make a bolt look stronger than it really is. A longer gauge length can be pulled a little faster. The suggestion below is a simple guide of about 12% of the gauge length per minute. For an official test, follow the speed set by the test standard.</div><div class="bp-speed-rec">Recommended for your current setup: <b id="bp-speed-val">—</b></div></div>
   </div>
+  </div>
 
-  <h2 class="h2 sp">Reading the results</h2>
+  <div data-bpsec="read" hidden>
   <div class="bp-grid">
     <div class="bp-card"><div class="bp-t">Yield vs. ultimate strength</div><div class="bp-b">Yield is where permanent stretch begins. Ultimate is the peak load just before failure. A bolt's usable working range sits below yield, with ultimate marking the true safety ceiling.</div></div>
     <div class="bp-card"><div class="bp-t">How yield strength is found</div><div class="bp-b">Most bolt materials bend gradually, with no obvious moment where they start to give. Stainless steel, titanium, brass, aluminum and heat-treated steels (SAE Grade 5 and 8, ISO 8.8 to 12.9) all behave this way. So engineers agree to call the point where a bolt has stretched 0.2% for good its yield strength. Compare these rounded curves with basic steels like SAE Grade 2 and ISO 4.6, which show a sharp, obvious yield point.</div></div>
     <div class="bp-card"><div class="bp-t">Necking marks the beginning of the end</div><div class="bp-b">Once a bolt passes ultimate strength, its cross-section starts narrowing at one point, here in the exposed thread above the nut. Force falls from now on, while the crosshead keeps rising, and failure is a matter of when.</div></div>
     <div class="bp-card"><div class="bp-t">Not all failures look the same</div><div class="bp-b">A ductile fracture shows visible necking and a rough, fibrous cup-and-cone break, as in the model. A brittle fracture snaps suddenly with little stretch, often a sign of the wrong material, embrittlement or damage.</div></div>
     <div class="bp-card"><div class="bp-t">Elongation shows ductility</div><div class="bp-b">Elongation is how much longer the bolt gets before it breaks, shown as a percentage. It tells you how stretchy (ductile) the metal is. Switch between grades and watch how much less the high-strength ones stretch before they break.</div></div>
-    <div class="bp-card"><div class="bp-t">Never reuse torque-to-yield bolts</div><div class="bp-b">Torque-to-yield bolts are tightened until they stretch a little for good, so they are single-use. Once a bolt has been pulled past its yield point it stays longer, and you can see this in the wider gap between the marks.</div></div>
+    <div class="bp-card"><div class="bp-t">Never reuse torque-to-yield bolts</div><div class="bp-b">Torque-to-yield bolts are tightened until they stretch a little for good, so they are single-use. Once a bolt has been pulled past its yield point it stays longer, even after the load is taken off.</div></div>
     <div class="bp-card"><div class="bp-t">Temperature affects strength</div><div class="bp-b">Yield and ultimate strength both shift with temperature, and most materials weaken as they heat up. Standard tensile ratings assume room temperature unless a test states otherwise.</div></div>
   </div>
+  </div>
 
-  <h2 class="h2 sp">Standards referenced in this tool</h2>
+  <div data-bpsec="std" hidden>
+  <p class="lead">Standards referenced in this tool.</p>
   <div class="tscroll" id="standards-table-wrap"></div>
+  </div>
 </div>
 </section>
 
@@ -589,11 +651,14 @@ html,body{overflow:hidden}
 <div class="bp-wrap">
   <h2 class="h2">Real life, not a simulation</h2>
   <p class="lead">The 3D machine is a model. This footage shows an actual tensile test on a real bolt, pulled to failure on a real machine. Use it as a sanity check for what the model is approximating.</p>
+  <div class="rl"><div>
   <div class="vid"><iframe title="Tensile test of a stainless steel bolt" src="https://drive.google.com/file/d/13JIwnlyMTnZVGP3eJvr-CRqmmZcYQXTK/preview" allow="autoplay" allowfullscreen loading="lazy"></iframe></div>
   <p class="lead" style="margin-top:8px;text-align:center">If the video does not load here, <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">watch the original on YouTube</a>.</p>
+  </div><div>
 
-  <div class="bp-card" style="margin-top:14px"><div class="bp-t">Hardened washers in a real test</div><div class="bp-b">In a real tensile test a hardened washer is placed under the head of the bolt and another between the nut and the fixture. They spread the load over a larger, flat, hard surface so the head and nut bear evenly and do not dig into the fixture. The 3D model shows both washers.</div></div>
-  <div class="bp-card" style="margin-top:14px"><div class="bp-t">Credit</div><div class="bp-b">Credit to Todd Flessner's <i>Tensile Test Stainless Steel 1/2-13 Bolt DACC</i> video. Original video: <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">https://www.youtube.com/watch?v=SEVJFHVndTI</a></div></div>
+  <div class="bp-card"><div class="bp-t">Hardened washers in a real test</div><div class="bp-b">In a real tensile test a hardened washer is placed under the head of the bolt and another between the nut and the fixture. They spread the load over a larger, flat, hard surface so the head and nut bear evenly and do not dig into the fixture. The 3D model shows both washers.</div></div>
+  <div class="bp-card"><div class="bp-t">Credit</div><div class="bp-b">Credit to Todd Flessner's <i>Tensile Test Stainless Steel 1/2-13 Bolt DACC</i> video. Original video: <a class="lnk" href="https://www.youtube.com/watch?v=SEVJFHVndTI" target="_blank" rel="noopener">https://www.youtube.com/watch?v=SEVJFHVndTI</a></div></div>
+  </div></div>
 </div>
 </section>
 
@@ -892,7 +957,7 @@ function updateInfo(){
   const g=getG();
   const ib=(k,l)=>`<button class="ib" type="button" data-spec="${k}" aria-label="What is ${l}?">i</button>`;
   const E=units==='metric'?g.E+' GPa':Math.round(g.E*145.038)+' ksi';
-  $('c-info').innerHTML=`Sy, Yield Strength ${fmtStress(g.Sy)}${ib('sy','yield strength')} · Su, Ultimate Tensile Strength (UTS) ${fmtStress(g.Su)}${ib('su','ultimate tensile strength')} · E ${E}${ib('e','stiffness')} · ${g.note}`;
+  $('c-info').innerHTML=`${g.note} · Yield, Sy <b>${fmtStress(g.Sy)}</b>${ib('sy','yield strength')} · Ultimate, Su <b>${fmtStress(g.Su)}</b>${ib('su','ultimate tensile strength')} · Stiffness, E <b>${E}</b>${ib('e','stiffness')}`;
 }
 function lockSpecControls(locked){
   ['c-mat','c-grade','dia-val','dia-minus','dia-plus','gl-val','gl-minus','gl-plus'].forEach(id=>{$(id).disabled=locked;});
@@ -1010,9 +1075,10 @@ function refreshSpec(){
 }
 let specHtml='';
 function updateNotice(){
+  $('app').classList.toggle('mounted',boltMounted);
   const n=$('notice');
-  if(boltMounted){n.textContent='Bolt mounted — specifications are locked. Click Remove bolt to change material, grade, diameter or gauge length.';n.className='notice ok';}
-  else{n.textContent='Set your material, grade, diameter and gauge length. The fixtures resize to suit the bolt. Then click Mount bolt.';n.className='notice';}
+  if(boltMounted){n.textContent='Bolt mounted and settings locked. Press Start test, or Remove bolt to change it.';n.className='notice ok';}
+  else{n.textContent='Step 1: choose a bolt. Step 2: Mount bolt. Step 3: Start test.';n.className='notice';}
 }
 function refreshAll(){refreshSpec();refreshHUD();updateButtons();}
 
@@ -1386,7 +1452,7 @@ function drawNameplate(){
 
 /* ---- bolt (deformed in the vertex shader so a frame costs nothing) ---- */
 function makeBoltUniforms(){return{uL:{value:25},uStrain:{value:0},uElastic:{value:0},uBroken:{value:0},uCutLo:{value:1},uCutHi:{value:1.1},
-  uNeckY:{value:7},uNeckW:{value:3},uNeckDepth:{value:0},uGap:{value:0},uMarkA:{value:15},uMarkB:{value:19},uMarkW:{value:.15}};}
+  uNeckY:{value:7},uNeckW:{value:3},uNeckDepth:{value:0},uGap:{value:0}};}
 const U=makeBoltUniforms();
 function setupBoltShader(mat,uni){
   uni=uni||U;
@@ -1411,11 +1477,9 @@ function setupBoltShader(mat,uni){
     sh.fragmentShader=sh.fragmentShader
       .replace('#include <common>',`#include <common>
         varying float vOrigY;
-        uniform float uBroken,uCutLo,uCutHi,uMarkA,uMarkB,uMarkW;`)
+        uniform float uBroken,uCutLo,uCutHi;`)
       .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-        if(uBroken>0.5&&vOrigY>uCutLo+1e-4&&vOrigY<uCutHi-1e-4) discard;`)
-      .replace('#include <color_fragment>',`#include <color_fragment>
-        if(min(abs(vOrigY-uMarkA),abs(vOrigY-uMarkB))<uMarkW) diffuseColor.rgb*=0.45;   // scribed gauge marks on the shank`);
+        if(uBroken>0.5&&vOrigY>uCutLo+1e-4&&vOrigY<uCutHi-1e-4) discard;`);
   };
 }
 /* ---- thread and bolt surface ----
@@ -1606,7 +1670,6 @@ function buildBolt(){
   const washer=y=>{const o=new THREE.Mesh(washerGeometry(D.wid/2,D.wod/2,D.tw),MAT.washer);o.position.y=y;rig.add(o);return o;};
   washer(0);                                                  // between the nut and the lower plate
   parts.wHi=washer(L-D.tw);                                   // under the head
-  U.uMarkA.value=.6*L;U.uMarkB.value=.74*L;U.uMarkW.value=Math.min(.02*D.d,.004*L);
   rig.traverse(o=>{o.frustumCulled=false;});                  // the shader moves vertices, so bounding boxes lag behind
   scene.add(rig);
   parts.mountOffset=keepOffset;rig.visible=boltMounted;
@@ -1927,13 +1990,17 @@ function swTab(id){
   else{hudDirty=true;invalidate();}
 }
 
-/* ---- stage table (Best practices) ---- */
-function buildStageTable(){
-  const rows=STAGES.map(s=>`<tr class="${s.warn?'stage-row-warn':''}"><td class="stage-icon-cell"><button type="button" class="stage-3d" data-stage="${s.key}" aria-label="Open 3D view: ${s.title}"><span class="s3d-fig"></span><span class="s3d-tag">View in 3D</span></button></td>
-    <td class="stage-name"><span class="sn">${PHASE_ICON[s.key]||''}${s.title}${s.warn?'<span class="stage-warn-badge">Permanent</span>':''}</span></td>
-    <td class="stage-desc">${s.desc}</td></tr>`).join('');
-  $('stage-table-wrap').innerHTML=`<table class="stage-table"><thead><tr><th>Specimen in 3D</th><th>Stage</th><th>What is happening</th></tr></thead><tbody>${rows}</tbody></table>`;
-  $('stage-table-wrap').querySelectorAll('.stage-3d').forEach(b=>b.addEventListener('click',()=>openStageViewer(b.dataset.stage,b)));
+/* ---- Best practices: section switch and stage cards ---- */
+function initBestPractices(){
+  $('stage-grid').innerHTML=STAGES.map((s,i)=>`<div class="stage-card${s.warn?' warnc':''}"><button type="button" class="stage-3d" data-stage="${s.key}" aria-label="Open 3D view: ${s.title}"><span class="s3d-fig"></span><span class="s3d-tag">View in 3D</span></button>
+    <div><div class="stage-name">${PHASE_ICON[s.key]}${i+1}. ${s.title}</div><div class="stage-desc">${s.desc}</div></div></div>`).join('');
+  $('stage-grid').querySelectorAll('.stage-3d').forEach(b=>b.addEventListener('click',()=>openStageViewer(b.dataset.stage,b)));
+  const nav=[...$('bp-nav').children];
+  nav.forEach(b=>b.addEventListener('click',()=>{
+    nav.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});
+    document.querySelectorAll('[data-bpsec]').forEach(e=>{e.hidden=e.dataset.bpsec!==b.dataset.bp;});
+    $('tc-bp').scrollTop=0;
+  }));
 }
 const STANDARDS_REF=[
   {code:'ASTM E8/E8M',title:'Standard Test Methods for Tension Testing of Metallic Materials',url:'https://drive.google.com/file/d/1uw6Csp-f0gKTOp34xZfLPhnJWfu5eIZT/view?usp=sharing'},
@@ -2006,10 +2073,10 @@ function drawMiniCurve(svgId,matKey,g,axMax){
   svgEl('line',{x1:px(c.eps[CURVE_N]),y1:py(c.sig[CURVE_N]),x2:px(c.eps[CURVE_N]),y2:PT+CH,style:'stroke:var(--curve)','stroke-width':1.2,'stroke-dasharray':'2 2'},svg);
   const syY=py(g.Sy),suY=py(g.Su);
   svgEl('line',{x1:PL,y1:syY,x2:PL+CW,y2:syY,stroke:'#cc7700','stroke-width':.8,'stroke-dasharray':'3 2'},svg);
-  svgEl('text',{x:PL+CW-2,y:syY+9,'font-size':8.5,'text-anchor':'end',fill:'#cc7700','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Sy ${fmtStress(g.Sy)}`;
+  svgEl('text',{x:PL+CW*.3,y:syY+10,'font-size':8.5,'text-anchor':'start',fill:'#cc7700','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Sy ${fmtStress(g.Sy)}`;
   svgEl('text',{x:PL+CW-2,y:suY-3,'font-size':8.5,'text-anchor':'end',style:'fill:var(--curve)','font-family':'Barlow Condensed,sans-serif','font-weight':700},svg).textContent=`Su ${fmtStress(g.Su)}`;
   [0,0.5,1].forEach(f=>svgEl('text',{x:PL+f*CW,y:PT+CH+10,'font-size':7.5,'text-anchor':f===0?'start':f===1?'end':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent=+(f*axMax).toFixed(1));
-  svgEl('text',{x:PL+CW/2,y:H-5,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent='Strain (%) →';
+  svgEl('text',{x:PL+CW*.27,y:H-6,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif'},svg).textContent='Strain (%) →';
   svgEl('text',{x:9,y:PT+CH/2,'font-size':8,'text-anchor':'middle',style:ink,'font-family':'Barlow,sans-serif',transform:`rotate(-90,9,${PT+CH/2})`},svg).textContent=units==='imperial'?'Stress (ksi)':'Stress (MPa)';
 }
 const SPEC_INFO={
@@ -2044,7 +2111,7 @@ function updateCmp(){
   const axMax=strainAxis(Math.max(curveFor(a.g,cmpA.mat).epsMax,curveFor(b.g,cmpB.mat).epsMax)).max;   // one shared strain scale
   drawMiniCurve('cmpA-svg',cmpA.mat,a.g,axMax);drawMiniCurve('cmpB-svg',cmpB.mat,b.g,axMax);
   const ds=v=>sgn(im?v*0.145038:v,im?1:0)+(im?' ksi':' MPa'),df=v=>sgn(im?v*224.809:v,im?0:2)+(im?' lbf':' kN');
-  $('cmp-delta').innerHTML=`Yield strength <b>${ds(b.g.Sy-a.g.Sy)}</b> · Ultimate strength <b>${ds(b.g.Su-a.g.Su)}</b> · Proof load <b>${df(b.proofKN-a.proofKN)}</b> · Break load <b>${df(b.brkKN-a.brkKN)}</b>`;
+  $('cmp-delta').innerHTML=`<b>Difference, B − A:</b> Yield strength <b>${ds(b.g.Sy-a.g.Sy)}</b> · Ultimate strength <b>${ds(b.g.Su-a.g.Su)}</b> · Proof load <b>${df(b.proofKN-a.proofKN)}</b> · Break load <b>${df(b.brkKN-a.brkKN)}</b>`;
 }
 const afterIdle=[];
 function loadIntoSim(st){
@@ -2299,7 +2366,6 @@ function initStageViewer(){
        const x=at.getX(q),y=at.getY(q),z=at.getZ(q),k=1+Math.sin(x*11+y*7)*Math.sin(y*13-z*9)*.3*Math.abs(z);
        at.setXYZ(q,x*k,y*k,z*k);}}
     const voidGroup=new THREE.Group();voidGroup.visible=false;rig.add(voidGroup);
-    u.uMarkA.value=.63*L;u.uMarkB.value=.87*L;u.uMarkW.value=.09;
     rig.position.y=-25;
     const pivot=new THREE.Group();pivot.rotation.z=Math.PI/2;pivot.add(rig);   // lay the bolt on its side, head on the left
     const orbit=new THREE.Group();orbit.add(pivot);sc.add(orbit);
@@ -2590,6 +2656,13 @@ function ssTip(key){
 }
 let ssPinned=false;
 const ssLayout=new Map();   // chart label layout, one per grade and unit system
+/* the chart is drawn to the shape of its box, so it fills the space without stretching the text */
+let ssW=330,ssH=230;
+function fitSS(){
+  const b=$('ssvg').parentElement,w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;
+  const a=w/h,W=clamp(Math.round(230*a/6)*6,330,640),H=a<330/230?clamp(Math.round(330/a/6)*6,230,460):230;
+  if(W!==ssW||H!==ssH){ssW=W;ssH=H;ssLayout.clear();drawSS(T);}
+}
 let ssView=null;            // the chart now in the page: {key, update(t)}
 function ssFill(key){const tp=ssTip(key);if(!tp)return false;$('ss-tip-t').textContent=tp.t;$('ss-tip-b').textContent=tp.b;return true;}
 function ssPlace(x,y){
@@ -2626,14 +2699,15 @@ function initSS(){
   ib.addEventListener('mouseenter',()=>showSpecTip(ib));
   ib.addEventListener('mouseleave',hideSpecTip);
   ib.addEventListener('click',e=>{e.stopPropagation();showSpecTip(ib);});
-  drawSS(T);
+  fitSS();drawSS(T);
+  new ResizeObserver(fitSS).observe(svg.parentElement);
 }
 function drawSS(t){
   const svg=$('ssvg');
-  const key=`${mat}|${getG().label}|${units}`;
+  const key=`${mat}|${getG().label}|${units}|${ssW}x${ssH}`;
   if(ssView&&ssView.key===key){ssView.update(t);return;}
-  svg.innerHTML='';
-  const PL=42,PR=12,PT=14,PB=40,W=330,H=230,CW=W-PL-PR,CH=H-PT-PB;
+  svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${ssW} ${ssH}`);
+  const PL=42,PR=12,PT=14,PB=40,W=ssW,H=ssH,CW=W-PL-PR,CH=H-PT-PB;
   const g=getG(),c=getCurve(),ax=strainAxis(c.epsMax),maxStress=GLOBAL_MAX_SU,im=units==='imperial';
   const pxS=e=>PL+(e/ax.max)*CW,pyS=v=>PT+(1-v/maxStress)*CH;
   const A=(tag,attrs,par)=>svgEl(tag,attrs,par||svg);
@@ -2813,7 +2887,7 @@ function initBeta(){
   openBeta();
 }
 function initPages(){
-  buildStageTable();initStageModal();initTour();initSS();initBeta();buildStandardsTable();updateSpeedRec();
+  initBestPractices();initStageModal();initTour();initSS();initBeta();buildStandardsTable();updateSpeedRec();
   initCmpSide('cmpA',cmpA);initCmpSide('cmpB',cmpB);updateCmp();
   const tabs=$('tabs');
   tabs.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>swTab(b.dataset.tab)));
@@ -2965,6 +3039,14 @@ function wireUI(){
   $('views').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{userMoved=false;setView(b.dataset.view);}));
   $('pc-x').addEventListener('click',()=>{$('partcard').hidden=true;labelEls.forEach(l=>l.b.classList.remove('on'));});
   buildStageButtons();buildTrack();
+  document.addEventListener('keydown',e=>{          // Space: mount / start / pause, R: reset, 1-4: camera view
+    if(tab!=='sim'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!$('sv-modal').hidden||$('beta-ov').classList.contains('on'))return;
+    if(e.target.closest&&e.target.closest('button,input,select,a,[role=button]'))return;
+    const view=$('views').children['1234'.indexOf(e.key)];
+    if(e.key===' '){e.preventDefault();if(boltMounted)startTest();else mountBolt();}
+    else if(e.key==='r'||e.key==='R')resetTest();
+    else if(view)view.click();
+  });
   if(window.matchMedia){
     const mq=matchMedia('(prefers-color-scheme: dark)');
     (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(()=>{hudDirty=true;});
@@ -3038,8 +3120,9 @@ function initGL(){
 }
 
 /* ---- open in new tab + side-panel tabs ---- */
-function showSideTab(k){
-  document.querySelectorAll('#side [data-sp]').forEach(e=>e.classList.toggle('sp-on',e.dataset.sp===k));
+function showSideTab(k){              // on small screens the curve has a tab of its own
+  $('side').dataset.tab=k;
+  document.querySelectorAll('#side [data-sp]').forEach(e=>e.classList.toggle('sp-on',e.dataset.sp===k||(k==='curve'&&e.id==='card-curve')));
   document.querySelectorAll('#sidetabs button').forEach(b=>{const on=b.dataset.spt===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
   hudDirty=true;
 }
@@ -3069,6 +3152,7 @@ function initFS(){
   $('fs-btn').addEventListener('click',openInNewTab);
   document.querySelectorAll('#sidetabs button').forEach(b=>b.addEventListener('click',()=>showSideTab(b.dataset.spt)));
   showSideTab('live');
+  matchMedia('(max-width:980px)').addEventListener('change',()=>{if($('side').dataset.tab==='curve')showSideTab('live');});
 }
 
 /* ---- boot ---- */
