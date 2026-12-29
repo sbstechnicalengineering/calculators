@@ -955,16 +955,18 @@ header {
 }
 .sizes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  /* --w: room for the longest label of the group, set by sizeGrid() */
+  grid-template-columns: repeat(auto-fill, minmax(max(54px, var(--w, 0px)), 1fr));
   gap: 6px;
 }
 .sz {
   padding: 5px 4px;
   line-height: 1.2;
+  white-space: nowrap;
 }
 @container (min-height: 480px) and (min-width: 520px) {
   .sizes {
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(84px, var(--w, 0px)), 1fr));
     gap: 8px;
   }
   .sizes .sz {
@@ -988,6 +990,8 @@ header {
   display: flex;
   gap: 8px 16px;
   align-items: center;
+  /* the buttons move below the tool size when both do not fit side by side */
+  flex-wrap: wrap;
   justify-content: space-between;
   background: #0e3150;
   color: #fff;
@@ -995,7 +999,8 @@ header {
   padding: 10px 16px;
 }
 .ansl {
-  flex: 1;
+  flex: 1 1 min-content;
+  min-width: min-content;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1035,8 +1040,10 @@ header {
   padding: 2px;
 }
 .famrow .sz {
-  flex: 1 0 58px;
-  max-width: 96px;
+  /* as wide as its text, never narrower than 58px */
+  flex: 1 0 auto;
+  min-width: 58px;
+  padding-inline: 7px;
 }
 .tabs {
   display: flex;
@@ -1517,7 +1524,6 @@ header {
     font-size: 19px;
   }
   .ansl {
-    flex: 1;
     display: block;
   }
   .kinds .chip {
@@ -1684,6 +1690,8 @@ small { font-size: 14px; }
   #vcap b { font-size: 18px; }
   #vcap { max-width: calc(100% - 140px); }
   #vcap b { white-space: normal; }
+  .ans .toolsize { font-size: 32px; }
+  .ans .toolsize.long { font-size: 24px; }
   .vcube { height: 84px; }
   .vcube .ctool { top: 0; height: 38px; font-size: 14px; }
   .vcube #keyBtn { top: 44px; }
@@ -6157,7 +6165,7 @@ function sizesHTML(P) {
   return ['Metric', 'Inch']
     .map(s => {
       const L = P.filter(r => r.system === s).sort(sizeSort);
-      return L.length ? `<div class="sg"><h3>${s} <small>${s === 'Metric' ? 'sizes start with M' : 'sizes use # or a fraction'}</small></h3><div class="sizes">${L.map(sizeChip).join('')}</div></div>` : '';
+      return L.length ? `<div class="sg"><h3>${s} <small>${s === 'Metric' ? 'sizes start with M' : 'sizes use # or a fraction'}</small></h3>${sizeGrid(L)}</div>` : '';
     })
     .join('');
 }
@@ -6282,6 +6290,12 @@ function vAnswer() {
 }
 const sizeChip = x =>
   `<button class="sz ${S.row === x ? 'sel' : ''}" data-row="${x.i}" aria-pressed="${S.row === x}"><b>${esc(x.thread)}</b><span>${esc(toolName(x).a.replace(' or ', '/'))}</span></button>`;
+/* equal columns, wide enough for the longest size or tool name in the group */
+const sizeGrid = L => {
+  const longest = f => Math.max(...L.map(x => f(x).length)),
+    w = Math.max(longest(x => x.thread) * 9.5, longest(x => toolName(x).a.replace(' or ', '/')) * 7.7) + 14;
+  return `<div class="sizes" style="--w:${Math.ceil(w)}px">${L.map(sizeChip).join('')}</div>`;
+};
 const also = x => `<button class="also" data-row="${x.i}">${img(x.head, x.drive)}<span><b>${esc(x.thread)}</b> ${esc(headOf(x))}</span></button>`;
 
 /* ---------- I have a tool ---------- */
