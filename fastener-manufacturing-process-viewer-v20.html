@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Fastener Manufacturing Process Viewer | Specialty Bolt & Screw, Inc. | https://shop.specialtybolt.com/
-  Version 6.7.0 (single source of truth: APP_CONFIG.version below). Self-contained: three.js r188 (MIT) and the Barlow, Barlow Condensed and Inter fonts (SIL OFL) are embedded,
+  Version 6.7.1 (single source of truth: APP_CONFIG.version below). Self-contained: three.js r188 (MIT) and the Barlow, Barlow Condensed and Inter fonts (SIL OFL) are embedded,
   so the file runs with no internet connection. All values are typical teaching values, not a process specification.
 
   CODE MAP (search for these markers)
@@ -34,6 +34,7 @@
   (04_EQUIPMENT_SPECS.md, 05_CODE_MAP.md, roadmap rev 4), which are not part of this file.
 
   CHANGELOG
+    6.7.1  Look inside, the station labels and the Your part ring no longer tremble by a pixel in a still view (steadyPx). Top bar: on windows 1201 to 1340 pixels wide the last tab no longer runs under Change your part.
     6.7.0  Speed release, same functions. Start: the canvas gets its size first and every shader is ordered in the background; about 40 of them used to be made one by one while the page stood still (first picture, and machines that
            were built while others were still being prepared: warmHold). Shapes are sent to the graphics card in small portions (Pipe.upload, prewarmShapes), so the first visit to a tab stops the page for a shorter time.
            Part journey: the bolt or nut former is drawn from a few merged meshes once the part has left it (bmPark); labels and heating elements of parked lines and the fork carrier are merged as well;
@@ -804,6 +805,8 @@ details.v9-prog[open] summary{margin-bottom:6px}
 @media (max-width:1759px){.cfg-tgl .cfg-l{display:none}}
 @media (max-width:1560px) and (min-width:1201px){.cfg-tgl .cfg-l{display:inline}#app.fs .cfg-tgl b{display:none}#app.fs .cfg-tgl{flex:0 0 auto}#app.fs .tabs button{padding:3px 7px 0;font-size:13.5px}#app.fs .hdr{gap:6px}}
 @media (max-width:1420px) and (min-width:1201px){#app.fs .ttl{font-size:14px;line-height:1.05;white-space:normal;width:132px}}
+/* just above the width where the tabs become a menu: User guide and Full screen show their icons only, or the last tab runs under Change your part */
+@media (max-width:1340px) and (min-width:1201px) and (min-height:481px){#app.fs .hdr-ug{font-size:0;padding:0 11px}#app.fs .hdr-ug span{font-size:15px}#app.fs .fs-btn{padding:0 9px}#app.fs .fs-btn span{display:none}}
 @media (max-width:1180px){.ctl .step-nav i,#btn-reset i,.mv>span{display:none}#btn-play{min-width:92px}.dock .transport{column-gap:10px}.ctl .btn{padding:0 10px}#app.fs .rt{font-size:12px}}
 /* narrow windows: the tabs become a menu */
 @media (max-width:1200px),(max-height:480px){
@@ -890,7 +893,7 @@ details.v9-prog[open] summary{margin-bottom:6px}
   <button type="button" role="tab" id="tab-ps" data-tab="ps" aria-selected="false" tabindex="-1">Passivation</button>
 </nav>
   <button type="button" class="cfg-tgl" id="cfg-tgl" aria-expanded="false" aria-controls="cfg" title="Change the part, material, size and finish"><span class="cfg-w"><span class="cfg-ic" aria-hidden="true">&#9881;</span> <span class="cfg-l">Change your part</span></span><b id="cfg-sum"></b></button>
-  <div class="hdr-actions"><button class="hdr-ug" id="hdr-ug" type="button" aria-pressed="false" title="How to use the viewer"><span aria-hidden="true">?</span> User guide</button><button class="beta-badge" id="beta-badge-btn" type="button" aria-haspopup="dialog">BETA</button>
+  <div class="hdr-actions"><button class="hdr-ug" id="hdr-ug" type="button" aria-pressed="false" aria-label="User guide" title="User guide: how to use the viewer"><span aria-hidden="true">?</span> User guide</button><button class="beta-badge" id="beta-badge-btn" type="button" aria-haspopup="dialog">BETA</button>
   <button class="fs-btn" id="fs-btn" type="button" aria-pressed="false" aria-label="Full screen" title="Full screen (F, Esc to exit)"><svg class="i-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span id="fs-txt">Full screen</span></button></div>
 </header>
 
@@ -5827,7 +5830,7 @@ return{C,setLabels(l,s){LD=l;LS=s;}};
 <script>
 /* ===== APP_CONFIG: version and site-wide settings. Change values here, not in the code below. ===== */
 window.APP_CONFIG=Object.freeze({
-  version:'6.7.0',
+  version:'6.7.1',
   journeySpeed:.6,      /* part journey only: playback speed for all three speed buttons (1 = the speed before 4.4.1). The machine tabs do not use it */
   storageKeys:Object.freeze({hintSeen:'fmpv-hint'})
 });
@@ -13243,11 +13246,14 @@ function cfTagsTick(){
       if(bolt)v.set(2.2*U,11*U,(i-3.5)*1.3*U);else v.set(8.6*U,10.5*U,(i?-4.2+1.2*i:-5.1)*U);v.multiplyScalar(VS).project(camera);return[(v.x+1)/2*W,(1-v.y)/2*H];});
   const gap=P.length>1?Math.abs(P[1][0]-P[0][0]):200,slim=gap<98;if(q.hidden)q.hidden=false;q.classList.toggle('slim',slim);
   const at=W+'x'+H;if(CFT.at!==at){CFT.at=at;CFT.bar=0;}
-  CFT.b.forEach((b,i)=>{const y=Math.min(P[i][1],H-CFT.bar-44),p='translate('+Math.round(P[i][0])+'px,'+Math.round(y)+'px) translate(-50%,-50%)';if(b.pos!==p)b.style.transform=b.pos=p;const o=i===cur;if(b.classList.contains('on')!==o){b.classList.toggle('on',o);b.setAttribute('aria-current',o?'step':'false');}});
+  CFT.b.forEach((b,i)=>{b.px=steadyPx(b.px,P[i][0]);b.py=steadyPx(b.py,Math.min(P[i][1],H-CFT.bar-44));const p='translate('+b.px+'px,'+b.py+'px) translate(-50%,-50%)';if(b.pos!==p)b.style.transform=b.pos=p;const o=i===cur;if(b.classList.contains('on')!==o){b.classList.toggle('on',o);b.setAttribute('aria-current',o?'step':'false');}});
 }
+/* whole pixels for a label over the picture. The part often sits exactly in the middle of the view, at x.5 when the view is an odd number of pixels wide: plain rounding then jumps between two pixels in every
+   frame. A label keeps its place until it is off by more than three quarters of a pixel */
+const steadyPx=(old,v)=>old!==undefined&&Math.abs(v-old)<=.75?old:Math.round(v);
 function lookInTick(){
   const b=$('look-in'),m=$('partmark'),on=plantCf()&&!m.hidden&&!tour.shown&&$('intro').hidden;if(b.hidden===on)b.hidden=!on;if(!on)return;
-  const p='translate('+Math.round(m._x)+'px,'+Math.round(m._y+m._d/2+10)+'px) translate(-50%,0)';if(b.pos!==p)b.style.transform=b.pos=p;
+  b.px=steadyPx(b.px,m._x);b.py=steadyPx(b.py,m._y+m._d/2+10);const p='translate('+b.px+'px,'+b.py+'px) translate(-50%,0)';if(b.pos!==p)b.style.transform=b.pos=p;
 }
 /* from the closed machine in the plant to the same moment in the Cold forging tab */
 function lookInside(){
@@ -13258,7 +13264,7 @@ function partMarkTick(){      /* the "Your part" ring: always on the plant floor
   const a=(S.tab==='ov'||(tour.shown&&modActive()))?cueAnchor():null;
   const mg=_pmOff?-8:24;_pmOff=!a||a.x<-mg||a.x>a.W+mg||a.y<-mg||a.y>a.H+mg;      /* hysteresis, so a part bobbing at the edge of the view does not make the ring blink */
   if(_pmOff){if(!m.hidden)m.hidden=true;return;}
-  if(m.hidden)m.hidden=false;const d=Math.round(Math.max(36,2*a.r)),P='translate('+a.x.toFixed(1)+'px,'+a.y.toFixed(1)+'px) translate(-50%,-50%)';m._x=a.x;m._y=a.y;
+  if(m.hidden)m.hidden=false;const d=steadyPx(m._d,Math.max(36,2*a.r)),P='translate('+a.x.toFixed(1)+'px,'+a.y.toFixed(1)+'px) translate(-50%,-50%)';m._x=a.x;m._y=a.y;
   if(m._p!==P)m.style.transform=m._p=P;if(m._d!==d){m._d=d;m.style.width=m.style.height=d+'px';}
 }
 const resetViewTick=()=>{$('t-autocam').hidden=!(userMoved&&(S.tab==='ov'||modActive()));};
