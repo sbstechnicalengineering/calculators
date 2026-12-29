@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Fastener Manufacturing Process Viewer | Specialty Bolt & Screw, Inc. | https://shop.specialtybolt.com/
-  Version 6.6.0 (single source of truth: APP_CONFIG.version below). Self-contained: three.js r188 (MIT) and the Barlow, Barlow Condensed and Inter fonts (SIL OFL) are embedded,
+  Version 6.7.0 (single source of truth: APP_CONFIG.version below). Self-contained: three.js r188 (MIT) and the Barlow, Barlow Condensed and Inter fonts (SIL OFL) are embedded,
   so the file runs with no internet connection. All values are typical teaching values, not a process specification.
 
   CODE MAP (search for these markers)
@@ -28,10 +28,18 @@
     Everything that lies over the 3D view (labels, rings) is placed after warmHold, so it never runs ahead of the picture.
     Pipe.draw updates the world matrices once; code that needs them earlier in a frame updates its own branch.
     Never change the number of visible lights for a single frame: every set of lights needs its own shaders.
+    Never draw while warmPending or WARM.wait is set: shaders that are not ready are then made one by one while the page waits.
+    An empty layer mask means "hidden" (bmCull, bmPark): code that changes layers must leave such meshes alone.
   Comments tagged vX.Y / P11.x record when a block was added; they refer to the original design notes
   (04_EQUIPMENT_SPECS.md, 05_CODE_MAP.md, roadmap rev 4), which are not part of this file.
 
   CHANGELOG
+    6.7.0  Speed release, same functions. Start: the canvas gets its size first and every shader is ordered in the background; about 40 of them used to be made one by one while the page stood still (first picture, and machines that
+           were built while others were still being prepared: warmHold). Shapes are sent to the graphics card in small portions (Pipe.upload, prewarmShapes), so the first visit to a tab stops the page for a shorter time.
+           Part journey: the bolt or nut former is drawn from a few merged meshes once the part has left it (bmPark); labels and heating elements of parked lines and the fork carrier are merged as well;
+           parts smaller than about a pixel are left out (Pipe.sizes). The floor reflection is not drawn while no floor is in view (Pipe.floorSeen).
+           Fixed: glass, liquids and labels of parked lines keep their drawing order; parts cut away by the section view cast no shadow in the reflection. Removed: the cold former that was replaced in 6.0 and 6.5
+           (poses, geometry, timing chart, part list), its materials, and a branch that could never run.
     6.6.0  Nut former: the faces of the nut blanks were wound the wrong way round, so one looked into the nut instead of at it; they are solid metal now. Section view never cuts the nut, on Cold forging and on Threading.
            The numbers of the steps are shown on the Part journey only. Flicker: the shade fades out at the rim of a cut face instead of being switched off, which made these rims blink.
            Speed: the bolt or nut is not worked out while the cold former hides it; no shade is computed on cut faces; no unused depth buffer for the screen; slow computers lower the sharpness sooner
@@ -5488,7 +5496,7 @@ class ShadowLayers{
   mat(m){let h=this.mats.get(m);if(h!==undefined)return h;h=m.id*8+m.side;const p=m.clipShadows&&m.clippingPlanes;if(p)for(const q of p)h+=(q.normal.x*3.1+q.normal.y*5.3+q.normal.z*7.7)*97.13+q.constant*1.37+.5;this.mats.set(m,h);return h;}
   scan(scene){
     const L=this.list,Q=this.tiny,t=++this.tick;L.length=Q.length=0;this.mats.clear();let chg=0;
-    scene.traverseVisible(o=>{if(!o.castShadow||!o.isMesh)return;const g=o.geometry,m=o.matrixWorld.elements;if(!g.boundingSphere)g.computeBoundingSphere();
+    scene.traverseVisible(o=>{if(!o.castShadow||!o.isMesh||!o.layers.mask)return;const g=o.geometry,m=o.matrixWorld.elements;if(!g.boundingSphere)g.computeBoundingSphere();
       (!o.isInstancedMesh&&g.boundingSphere.radius*Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])<this.min?Q:L).push(o);});      /* min: a part smaller than about one pixel of the shadow picture leaves no visible shadow */
     let moved=0,other=0,still=0;
     for(const o of L){
@@ -5542,7 +5550,7 @@ class Pipe{
     this.r=renderer;this.scene=scene;this.cam=cam;this.U=1;this.fy=0;renderer.toneMapping=T.NoToneMapping;renderer.info.autoReset=false;
     this.float=!!renderer.getContext().getExtension("EXT_color_buffer_float");renderer.getContext().getExtension("OES_texture_float_linear");
     this.fs=new T.OrthographicCamera(-1,1,1,-1,0,1);this.quad=new T.Mesh(new T.PlaneGeometry(2,2));this.quad.frustumCulled=false;this.qs=new T.Scene();this.qs.add(this.quad);
-    this.q={samples:4,reflect:true,still:128,shadow:4096};this.n=0;this.shown=false;this.exposure=1.58;this.lite=false;this.W=this.H=0;
+    this.q={samples:4,reflect:true,still:128,shadow:4096};this.n=0;this.shown=false;this.exposure=1.58;this.lite=false;this.W=this.H=0;this.small=[];this.dust=[];this.mw=new V3();
     this.floorU={uMir:nul(),uRf:{value:0},uFn:{value:0},uRs:v2(),uFl:{value:new T.Vector4(0,0,1,1)},uFc:{value:new V3(1,0,0)},uUm:{value:1}};
     this.shaders();this.studio();this.layers=new ShadowLayers(renderer);
   }
@@ -5629,7 +5637,7 @@ float jt(float x){ float f=fwidth(x)*1.1+.0016,d=abs(fract(x+.5)-.5); return (1.
  if(uRf>.5){ vec2 u=gl_FragCoord.xy/uRs; float a0=ig(gl_FragCoord.xy+5.588*mod(uFn,64.))*6.2832,sp=.010+.010*cl; vec3 rc=vec3(0.); for(int i=0;i<10;i++){ float f=(float(i)+.5)/10.,a=a0+float(i)*2.39996; rc+=min(textureLod(uMir,vec2(1.-u.x,u.y)+vec2(cos(a),sin(a))*sqrt(f)*sp*vec2(uRs.y/uRs.x,1.),2.).rgb,vec3(4.)); } rc*=.1;
   float fr=.075+.62*pow(1.-clamp(abs(normalize(cameraPosition-vWp).y),0.,1.),3.2); gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,min(fr,.55)*(1.-smoothstep(2.,5.,rd))*uFc.x*(1.-.6*jn)); }
  gl_FragColor.a=fa;`);};
-    const c=this.floor=new T.Mesh(new T.CircleGeometry(1,128).rotateX(-Math.PI/2),l);c.receiveShadow=true;c.renderOrder=-5000;c.raycast=()=>{};t.add(c);
+    const c=this.floor=new T.Mesh(new T.CircleGeometry(1,128).rotateX(-Math.PI/2),l);c.receiveShadow=true;c.renderOrder=-5000;c.raycast=()=>{};t.add(c);this.floorAsk();
     const mk=(i,col)=>{const L=new T.DirectionalLight(col,i);L.castShadow=true;t.add(L,L.target);L.shadow.autoUpdate=false;L.shadow.needsUpdate=true;L.shadow.camera.layers.enable(1);return L;};
     this.key=mk(3,"#fff6ea");this.sky=mk(1.2,"#e4eeff");this.rim=new T.DirectionalLight("#d8e6ff",1);t.add(this.rim,this.rim.target);
     this.kd=new V3(-3.6,5.6,4.4).normalize();this.sd=new V3(1.6,7,1.2).normalize();this.c=new V3();this.half=1;this.dist=10;
@@ -5653,19 +5661,24 @@ float jt(float x){ float f=fwidth(x)*1.1+.0016,d=abs(fract(x+.5)-.5); return (1.
   mirror(){
     const t=this.cam,e=this.mc||(this.mc=new T.PerspectiveCamera());e.fov=t.fov;e.aspect=t.aspect;e.near=t.near;e.far=t.far;const n=t.position,i=new V3(),fy=this.fy;t.getWorldDirection(i);e.position.set(n.x,2*fy-n.y,n.z);
     const r=new V3(0,1,0).applyQuaternion(t.quaternion);e.up.set(r.x,-r.y,r.z);e.lookAt(n.x+i.x,2*fy-n.y-i.y,n.z+i.z);e.updateMatrixWorld();e.updateProjectionMatrix();
-    /* the reflection is half size and blurred over several pixels: screws and pipes that would cover only a few of them are left out */
-    const v=[],w=this.mw||(this.mw=new V3());
-    this.scene.traverseVisible(o=>{if(!o.isMesh||o.isInstancedMesh||!o.frustumCulled)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,m=o.matrixWorld.elements;w.copy(s.center).applyMatrix4(o.matrixWorld);if(s.radius*Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])<.0035*w.distanceTo(n))v.push([o,o.layers.mask]);});
-    for(const o of v)o[0].layers.set(1);this.floor.visible=false;      /* layer 1: not seen by the mirrored camera, still seen by the lamps */this.r.setRenderTarget(this.mir);this.r.clear();this.r.render(this.scene,e);this.floor.visible=true;for(const o of v)o[0].layers.mask=o[1];
+    /* the reflection is half size and blurred over several pixels: screws and pipes that would cover only a few of them are left out (small) */
+    const v=this.small;for(const o of v){o._m=o.layers.mask;o.layers.set(1);}this.floor.visible=false;      /* layer 1: not seen by the mirrored camera, still seen by the lamps */this.r.setRenderTarget(this.mir);this.r.clear();this.r.render(this.scene,e);this.floor.visible=true;for(const o of v)o.layers.mask=o._m;
+  }
+  /* small: parts left out of the reflection; dust: parts that would cover less than about a pixel of the picture (screws of a machine at the far end of the plant), left out of the picture too. Their shadows
+     stay. Meshes with an empty layer mask are hidden already (bmCull, bmPark) and must stay so */
+  sizes(){
+    const S=this.small,D=this.dust,w=this.mw,e=this.cam.position,k=.55*2*Math.tan(this.cam.fov*Math.PI/360)/this.H;S.length=D.length=0;
+    this.scene.traverseVisible(o=>{if(!o.isMesh||o.isInstancedMesh||!o.frustumCulled||!o.layers.mask)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,m=o.matrixWorld.elements;
+      const q=s.radius*Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])/w.copy(s.center).applyMatrix4(o.matrixWorld).distanceTo(e);if(q<.0035){S.push(o);if(q<k)D.push(o);}});
   }
   /* one picture. still: average it with the ones before. Returns false when a still view is already finished */
   draw(still){
     const n=this.r,i=this.cam,shad=()=>{this.key.shadow.needsUpdate=this.sky.shadow.needsUpdate=this.lamp.shadow.needsUpdate=true;n.shadowMap.needsUpdate=true;};n.info.reset();if(still&&this.n>=this.q.still)return false;if(!still)this.n=0;const o=this.n;
     if(still&&o>0){i.setViewOffset(this.W,this.H,hd(o,2)-.5,hd(o,3)-.5,this.W,this.H);this.jitter(o);shad();this.jd=true;}else{if(this.jd){this.jd=false;this.jitter(0);shad();}}
     i.updateMatrixWorld();n.setClearColor(0,1);this.floorU.uUm.value=this.U;
-    const mk=this.mirrorK();this.scene.updateMatrixWorld();      /* once per picture; the shadow, mirror and main drawings below use the same places */
-    if(this.q.reflect&&this.floor.visible&&!this.noMir&&i.position.y>this.fy+.02*this.U&&mk>0){this.mirror();this.floorU.uMir.value=this.mir.texture;this.floorU.uRf.value=1;this.floorU.uFc.value.x=mk;}else this.floorU.uRf.value=0;
-    this.floorU.uFn.value=o;this.floorU.uRs.value.set(this.W,this.H);n.setRenderTarget(this.rt);n.clear();n.render(this.scene,i);
+    const mk=this.mirrorK();this.scene.updateMatrixWorld();this.sizes();      /* once per picture; the shadow, mirror and main drawings below use the same places */
+    if(this.q.reflect&&this.floor.visible&&!this.noMir&&i.position.y>this.fy+.02*this.U&&mk>0&&this.floorSeen()){this.mirror();this.floorU.uMir.value=this.mir.texture;this.floorU.uRf.value=1;this.floorU.uFc.value.x=mk;}else this.floorU.uRf.value=0;
+    this.floorU.uFn.value=o;this.floorU.uRs.value.set(this.W,this.H);n.setRenderTarget(this.rt);n.clear();for(const q of this.dust)q.layers.set(1);n.render(this.scene,i);for(const q of this.dust)q.layers.set(0);
     const a=this.mAO.uniforms;a.tD.value=this.rt.depthTexture;a.tC.value=this.rt.texture;a.uP.value.copy(i.projectionMatrix);a.uIP.value.copy(i.projectionMatrixInverse);a.uN.value=o;a.uRes.value.set(this.W,this.H);a.uR.value=this.aoR||.14*this.U;a.uSl.value=this.lite&&!still?1:still||this.q.samples<4||this.q.still<100?2:3;this.pass(this.mAO,this.ao);
     const l=this.mCmp.uniforms;l.tC.value=this.rt.texture;l.tA.value=this.ao.texture;l.tD.value=this.rt.depthTexture;l.uRes.value.set(this.W,this.H);l.uBlur.value=o>0?0:1;if(still)this.mean();l.tP.value=o>0?this.a0.texture:null;let pic=this.am;
     if(o===0){l.uW.value=0;l.uK.value=1;}else{const h=1/(o+3);l.uW.value=1-h;l.uK.value=h;}if(still){this.pass(this.mCmp,this.a1);[this.a0,this.a1]=[this.a1,this.a0];pic=this.a0;}else this.pass(this.mCmp,pic);
@@ -5677,6 +5690,28 @@ float jt(float x){ float f=fwidth(x)*1.1+.0016,d=abs(fract(x+.5)-.5); return (1.
   }
   /* put the last picture on the screen again (for a cross-fade), without drawing the scene */
   again(){if(!this.shown)return false;this.pass(this.mFn,null);return true;}
+  /* In close-ups the machine often covers the whole floor. The graphics card reports, one or two frames later and without waiting, whether any pixel of the floor passed the depth test; after three
+     reports of "none" the reflection is not drawn. A jump of the camera starts the count again, so a new view always has its reflection from the first picture. */
+  floorSeen(){
+    const Q=this.fq,g=this.r.getContext(),e=this.cam.matrixWorld.elements,p=Q.p;
+    const d2=(e[12]-p[0])**2+(e[13]-p[1])**2+(e[14]-p[2])**2,turn=e[8]*p[3]+e[9]*p[4]+e[10]*p[5];if(turn<.9993||d2>1e-3*this.c.distanceToSquared(this.cam.position)){Q.none=0;Q.old=Q.busy;}
+    p[0]=e[12];p[1]=e[13];p[2]=e[14];p[3]=e[8];p[4]=e[9];p[5]=e[10];
+    if(Q.busy&&g.getQueryParameter(Q.q,g.QUERY_RESULT_AVAILABLE)){Q.busy=false;if(Q.old)Q.old=false;else Q.none=g.getQueryParameter(Q.q,g.QUERY_RESULT)?0:Q.none+1;}
+    return Q.none<3;
+  }
+  floorAsk(){
+    const Q=this.fq={q:null,busy:false,open:false,old:false,none:0,p:[0,0,0,0,0,0]},g=this.r.getContext(),f=this.floor;
+    f.onBeforeRender=(r,s,c)=>{if(c!==this.cam||Q.busy)return;if(!Q.q)Q.q=g.createQuery();g.beginQuery(g.ANY_SAMPLES_PASSED,Q.q);Q.open=true;};
+    f.onAfterRender=()=>{if(Q.open){g.endQuery(g.ANY_SAMPLES_PASSED);Q.open=false;Q.busy=true;}};
+  }
+  /* Send shapes to the graphics card in small portions: each is "drawn" with no triangles. A machine is up to 45 MB; sent at its first picture it stopped the page for a quarter of a second.
+     G: list of geometries, emptied from the end; ms: time that may be used now */
+  upload(G,ms){
+    if(!this.us){this.us=new T.Scene();this.us.matrixWorldAutoUpdate=false;this.um=new T.Mesh(this.quad.geometry,this.mBl);this.um.frustumCulled=false;this.us.add(this.um);this.ut=new T.WebGLRenderTarget(1,1,{depthBuffer:false});}
+    const r=this.r,rt=r.getRenderTarget(),t=performance.now(),m=this.um;this.mBl.uniforms.t.value=null;r.setRenderTarget(this.ut);      /* a target of its own: writing into a picture that the material still reads is an error */
+    while(G.length&&performance.now()-t<ms){const g=G.pop(),d=g.drawRange,a=d.start,n=d.count;d.start=d.count=0;m.geometry=g;try{r.render(this.us,this.fs);}finally{d.start=a;d.count=n;}}
+    m.geometry=this.quad.geometry;r.setRenderTarget(rt);
+  }
   /* The reflection is a second drawing of the machine. Seen from steeply above it is only a faint tint of the floor, so it fades out with the angle of the camera, and from there on it is not drawn. */
   mirrorK(){const d=this.cam.matrixWorld.elements[9];return 1-T.MathUtils.smoothstep(d,.9,.95);}
 }
@@ -5792,7 +5827,7 @@ return{C,setLabels(l,s){LD=l;LS=s;}};
 <script>
 /* ===== APP_CONFIG: version and site-wide settings. Change values here, not in the code below. ===== */
 window.APP_CONFIG=Object.freeze({
-  version:'6.6.0',
+  version:'6.7.0',
   journeySpeed:.6,      /* part journey only: playback speed for all three speed buttons (1 = the speed before 4.4.1). The machine tabs do not use it */
   storageKeys:Object.freeze({hintSeen:'fmpv-hint'})
 });
@@ -6231,13 +6266,11 @@ function cfBlows(ps){
   Object.keys(B).forEach(k=>{const b=B[k];b.pPush=cfRamInv(S,b.yT+E-b.yE);b.pSeat=cfRamInv(S,b.yT-b.yE);});
   c={sig,B,E,S,Hmax,Yf,k:D.k};_CFB.set(ps,c);return c;
 }
-function cfFormF(key,ps,p){      /* forming progress of the blow at stage progress p: driven by the punch position */
-  if(key==='cut'||key==='eject')return p;
-  const c=cfBlows(ps),b=c.B[key];if(!b)return p;if(p>=.5)return 1;
-  const yP=b.yE+cfRamY(c.S,2*Math.PI*p);
-  if(key==='trim'){const py=clamp(yP-b.yT,0,c.E);return clamp(1-py/(.5*c.k),0,1);}
-  return clamp((b.yT-yP)/Math.max(b.yT-b.yE,1e-6),0,1);
+function cfFormF(key,ps,p){      /* forming progress of the blow at stage progress p, read from the motion of the former */
+  if(key==='cut'||key==='eject')return p;const D=partDims(ps),i=bmStage(ps,key),th=bmTheta(i,p,D.family==='nut');return th<360*i?0:bmForm(bmKin(D),i,th-360*i);
 }
+/* the same at crank position u (0..1) */
+function cfFormC(key,ps,u){return bmForm(bmKin(partDims(ps)),bmStage(ps,key),360*u);}
 const TH_TXT={      /* v3.6: technical wording */
   load: {title:()=>'Onto the support blade',desc:()=>'The blank slides into the gap between the two round dies and rests on a hard support blade, just below the line through the die centres. The moving die is still back.'},
   infeed: {title:()=>'The moving die presses in',desc:()=>'Both dies turn the same way, so the blank between them spins the other way. The slide pushes the moving die in a little on every turn of the blank. The ridges on the dies press into the metal, and it flows up between them to form the thread crests. Nothing is cut away.'},
@@ -6688,22 +6721,6 @@ function grainLines(D,M,mode,rot){
 }
 
 /* ---------- tooling geometry and poses (all in part mm; y=0 is the blank tip / nut bottom) ---------- */
-function dieGeo(profile,Ro,hexA){          /* hollow die; profile = [[innerR,y],...] ascending y; hexA = inner hex apothem instead */
-  const y0=profile[0][1],y1=profile[profile.length-1][1],kind=hexA?2:0,r0=hexA||profile[0][0];
-  const rings=[{r:r0,y:y0,kind},{r:Ro,y:y0,kind:0},{r:Ro,y:y1,kind:0}];
-  for(let i=profile.length-1;i>=0;i--)rings.push({r:hexA||profile[i][0],y:profile[i][1],kind});
-  return polarSolid(rings,96,1,1);
-}
-function punchGeo(Rp,ph,cavR,cavDepth){      /* local y=0 is the cavity ceiling / working face */
-  const rings=cavDepth>0?[{r:0,y:0,kind:0},{r:cavR,y:0,kind:0},{r:cavR,y:-cavDepth,kind:0},{r:Rp,y:-cavDepth,kind:0},{r:Rp,y:ph,kind:0},{r:0,y:ph,kind:0}]
-                        :[{r:0,y:0,kind:0},{r:Rp,y:0,kind:0},{r:Rp,y:ph,kind:0},{r:0,y:ph,kind:0}];
-  return polarSolid(rings,96,1,1);
-}
-function pinPunchGeo(Rp,ph,pinR,dep,hexPin){  /* punch with a centre pin (socket punch / pocket punch) */
-  const k=hexPin?2:0;
-  return polarSolid([{r:0,y:-dep,kind:0},{r:pinR,y:-dep,kind:k},{r:pinR,y:0,kind:k},{r:Rp,y:0,kind:0},{r:Rp,y:ph,kind:0},{r:0,y:ph,kind:0}],96,1,1);
-}
-function cylGeo(r,h,n){return mergeGeos([frustum(r,0,r,h,n||48,false),capDisc(r,h,n||48,true),capDisc(r,0,n||48,false)]);}
 const NCHIP=16;
 function chipGeo(D){return new THREE.BoxGeometry(D.d*.16,D.d*.05,D.d*.26);}
 
@@ -6747,8 +6764,8 @@ function dress(mod,D,ps,it,rg){
 /* ===== passivation line ===== */
 
 /* one builder, pose function and footprint per machine tab */
-const EQ_ITEMS={cf:null,th:null,cn:cnItems,st:null,ht:null,ps:null,ep:null},EQ_POSES={cf:cfPoses,th:thPoses,cn:cnPoses,st:stPoses,ht:htPoses,ps:pvPoses,ep:epPoses},
-      EQ_EXT={cf:cfExt,th:thExt,cn:cnExt,st:stExt,ht:htExt,ps:pvExt,ep:epExt},MOD_STAGES={cf:cfStages,th:thStages,cn:cnStages,st:stStages,ht:htStages,ps:pvStages,ep:epStages};
+const EQ_ITEMS={cf:null,th:null,cn:cnItems,st:null,ht:null,ps:null,ep:null},EQ_POSES={cf:null,th:thPoses,cn:cnPoses,st:stPoses,ht:htPoses,ps:pvPoses,ep:epPoses},
+      EQ_EXT={cf:null,th:thExt,cn:cnExt,st:stExt,ht:htExt,ps:pvExt,ep:epExt},MOD_STAGES={cf:cfStages,th:thStages,cn:cnStages,st:stStages,ht:htStages,ps:pvStages,ep:epStages};
 const equipItems=(mod,D,ps)=>dress(mod,D,ps,EQ_ITEMS[mod](D,ps));
 const chipRand=(i,k)=>{const s=Math.sin((i+1)*12.9898+k*78.233)*43758.5453;return s-Math.floor(s);};
 /* poses: id -> {x,y,z,ry,sx,vis}; part: {y,z,ry} */
@@ -6951,8 +6968,6 @@ function setGeoK(k){GEO_K=Math.max(1,k|0);}
 let GEO_FINE=0;      /* v22: radii up to this size (mm) get a single smooth-shaded segment */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-/* make any BufferGeometry usable by mergeGeos (needs index and normal): ExtrudeGeometry and ShapeGeometry are non-indexed in r128 */
-function flatGeo(g){const f=g.toNonIndexed();vertexNormals(f);return ensureIndexed(f);}
 function ensureIndexed(g){
   if(!g.attributes.normal)vertexNormals(g);
   if(!g.index){const n=g.attributes.position.count,ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i;g.setIndex(new THREE.BufferAttribute(ix,1));}
@@ -7738,7 +7753,6 @@ function cfApf(D){
   const T=CF_APF_NUT,r=T.find(q=>q[1]>=w-1e-6&&q[2]>=.8*len)||T.find(q=>q[1]>=w-1e-6)||T[T.length-1],over=w>r[1]+1e-6,rate=r[6].split('-').map(Number);
   return{bolt,over,cut:r[1],cutLen:r[2],stroke:r[3],force:r[4],nuts:r[5],rate:r[6],spm:rate[1],hp:r[7],kW:Math.round(r[7]*.7457),t:r[8],dim:r[9],pitch:r[10],model:'LS-C-NF-'+r[0],series:'Six-station nut former'};;
 }
-const cfW=g=>{g.translate(0,-CF_YA,0);g.rotateX(-Math.PI/2);return g;};
 function cfLayout(D,ps){
   const bolt=D.family==='bolt',d=D.d,L=bolt?D.L:D.m,keys=cfStages(ps).map(s=>s.key).filter(k=>k!=='eject'),NL=keys.length-1;
   const Rp=bolt?Math.max(D.headR*1.45,D.rS*2.6):Math.max(D.apo*D.rho*1.5,D.rSl*2.4),apf=cfApf(D),Dc=bolt&&!apf.over?apf.mainD:clamp(5.5*d,40,220),Rc=Math.max(Dc/2,Rp+4),Ps=Math.max(1.25*Dc,2*Rc+8,bolt||apf.over?0:apf.pitch);      /* v4.1: main die from the catalogue (bolts), die pitch (nuts) */
@@ -7759,91 +7773,13 @@ function cfLayout(D,ps){
   return{zW,apf,NL,pko,bolt,d,L,keys,Rp,Dc,Rc,Ps,Ld,yBot,Xs,Yf:L,yPl,phOf,Ya:CF_YA,stroke:S,S,E,kick:E,rS,Bs,xb,yB,yTb,Rb,W3,xc,hz,y0,bt,sM,xL,xR,zBack,Lram,yR0,cr,cl,yC,Rf,zEnd,hTop,
     yBelt,yBed,zCv1,zCh0,xCv0,xCv1,Hmax,Hf,gy,jl,C,yW0:zW-(bolt?900:1180)*sM,kr:Xs[0]-rS-.25*Dc,kh:Math.min(Math.max(.4*D.Ls,.12*Dc),.72*D.Ls),Rfly:Rf,xFly:xL-30*sM-Math.max(.45*Dc,45*sM)};
 }
-function cfBore(D,key,L,Z){      /* die profiles per station key: {prof, hexA, top, bot}; the cut-off station is the quill */
-  
-  
-  const a=D.apo*D.rho*1.03,m=D.m;
-  if(key==='cut')return{prof:[[D.rSl+.12,Z.y0],[D.rSl+.12,m]],top:m,bot:Z.y0};
-  if(key==='upset'||key==='upset2')return{prof:[[a,-.6*m],[a,m]],top:m,bot:-.6*m};
-  return{prof:[[0,-.6*m],[0,m]],hexA:D.apo*1.02,top:m,bot:-.6*m};
-}
 /* the scrap ring a hex trimming die shears off the round head */
 
-/* knife with a half-round pocket open toward +x; local origin at the pocket centre, base at y = 0, height h */
-function cfKnifeGeo(rS,h,Dc){
-  const rn=rS+.15,wk=Math.max(1.7*rS+2,.16*Dc),Lk=.35*Dc+2*rS,sh=new THREE.Shape();
-  sh.moveTo(-Lk,-wk);sh.lineTo(0,-wk);sh.lineTo(0,-rn);sh.absarc(0,0,rn,-Math.PI/2,Math.PI/2,true);sh.lineTo(0,wk);sh.lineTo(-Lk,wk);sh.lineTo(-Lk,-wk);
-  const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:24});g.rotateX(-Math.PI/2);g.deleteAttribute('uv');g.clearGroups();
-  return mergeGeos([ensureIndexed(g),rbox(.55*Dc,.6*h,1.2*wk,.02*Dc,-Lk-.27*Dc,.3*h,0)]);
-}
 /* v2.0: plain backdrop under the tooling for the Tooling section view (tab only: not part of the plant or the footprint) */
 /* v21: outline of the drive housing: left wall xO, back zE, roof yD, top of the slope zS, plinth top yP (closes in the flywheel, gears, belts and motor) */
 /* v22: outline of the closed body, after the APF catalogue photo. One roof height; the operator side (+x) has a set-back front with the platform (drive end), a bay that stands out in front of
    the dies with a sloping guard over it, and the wire end with a square port. zA end face, zb0..zb1 bay, zE back of the drive end; xF main front, xB bay front, xG where the guard meets the roof */
-var cfShell;
 
-function cfPoses(key,D,ps,M,p){
-  const Z=cfLayout(D,ps),{bolt,d,L,keys,Dc,Xs,S,E}=Z,C=Z.C,P={},Ee=ease,H=cfShapeH(D,M),th=2*Math.PI*p,ramY=cfRamY(S,th);
-  const isEj=key==='eject',isCut=key==='cut',ki=isEj?Z.NL:Math.max(0,keys.indexOf(key)),b=C.B[key],rS=Z.rS;
-  /* part: x along the stations, y = tip position along the axis (0 = seated in the die), z = rig down (world fall) */
-  let px=Xs[ki],py=E,pz=0,f=1;
-  if(isCut){px=Xs[0]+(p>.58?(Xs[1]-Xs[0])*Ee(seg(p,.58,.92)):0);}
-  else if(!isEj){
-    if(ki>=2)px=lerp(Xs[ki-1],Xs[ki],Ee(seg(p,.02,.13)));
-    const yP=b.yE+ramY;
-    if(p<.5){py=clamp(yP-b.yT,0,E);f=cfFormF(key,ps,p);}
-    else py=Math.min(E*Ee(seg(p,.6,.8)),Math.max(0,ramY-cfPkoMax(p,Z)));      /* v3.0: clear of the punch knock-out */
-  }else{
-    /* last station: the fingers let go, the part drops onto the discharge conveyor, rides out and falls into the basket */
-    const zBelt=Z.Ya-(Z.yBelt+Z.Rb),zBsk=Z.Ya-(exitFloorY(Z.Bs,Z.yTb)+Z.Rb),fa=seg(p,.1,.26),fb=seg(p,.74,.92);
-    pz=p<.26?zBelt*fa*fa:p<.74?zBelt:lerp(zBelt,zBsk,fb*fb);
-    px=p<.28?Xs[Z.NL]:p<.74?lerp(Xs[Z.NL],Z.xCv1,Ee(seg(p,.28,.74))):lerp(Z.xCv1,Z.xb,Ee(fb));
-    py=p<.74?E:lerp(E,Z.yB-H/2,Ee(fb));
-  }
-  const part={x:px,y:py,z:pz,ry:0,cy:py+H/2};
-  /* every punch rides on the one ram: face at its front-dead-centre position plus the crank offset */
-  for(let i=1;i<=Z.NL;i++){
-    const k=keys[i],h=Z.phOf(k),y=C.B[k].yE+ramY;
-    P['pn'+i]={x:Xs[i],y};P['pc'+i]={x:Xs[i],y:y+h,sy:1};P['pq'+i]={x:Xs[i],y:y+h};
-    if(Z.pko[i])P['pko'+i]={x:Xs[i],y:y-cfPkoS(p,Z,i)};      /* v3.0: PKO tip = cavity ceiling (or punch face) minus its stroke */
-    const pinTop=(i===ki&&!isCut)?(isEj?E*(1-Ee(seg(p,.05,.3))):(p>=.5?py:0)):0;
-    P['pin'+i]={x:Xs[i],y:pinTop-(bolt?1.6*L:2*D.m)};P['koRod'+i]={y:Z.E*cfKoS(p,Z)};
-  }
-  P.ramBlk={y:ramY};P.ramBody={y:ramY};P.ramAdj={y:ramY};P.ramAdjS={y:ramY};
-  {const K=cfKoCam(D,ps);P.koCam={y:K.yc,rx:th};P.koSide={x:K.xS+.45*Dc,y:(K.yc+Z.yC)/2,ry:th};}
-  /* slider-crank: crank pin at (yC + r cos th, r sin th), rod from the ram end to the pin */
-  {const pzc=Z.cr*Math.sin(th),pyc=Z.yC+Z.cr*Math.cos(th),ye=Z.yR0+ramY;P.conrod={y:ye,rx:Math.atan2(pzc,pyc-ye)};P.crank={y:Z.yC,rx:th};
-   P.bullGear={x:0,y:Z.yC,z:0,rx:th};const V=cfDrive(ps),fl={x:0,y:V.py,z:V.pz,rx:-V.g*th+V.phi0};P.fly=fl;P.flyHole=fl;P.flyMark=fl;P.pinion=fl;P.pinShaft=fl;}
-  /* cut-off: wire fed through the quill against the stop, knife shears it at the die face and carries the slug to station 1 */
-  {let kx=Z.kr;
-   if(isCut)kx=p<.42?Z.kr:p<.52?lerp(Z.kr,Xs[0],Ee(seg(p,.42,.52))):p<.58?Xs[0]:lerp(Xs[0],Xs[1],Ee(seg(p,.58,.92)));
-   else if(key==='die1'){const ps_=C.B.die1?C.B.die1.pSeat:.3;kx=p<ps_?Xs[1]:lerp(Xs[1],Z.kr,Ee(seg(p,ps_,Math.min(ps_+.14,.49))));}
-   if(!bolt&&key==='upset'){const T_=cfProdTiming(ps);kx=p<T_.kr0?Xs[1]:lerp(Xs[1],Z.kr,Ee(seg(p,T_.kr0,T_.kr1)));}
-   P.knife={x:kx,y:E-.1};P.kslide={};
-   const fed=(isCut?M.len:1)*D.Ls,rr=Math.max(2.2*rS,.18*Dc);
-   P.wire={x:Xs[0],y:Z.yW0,sy:Z.Yf+.35-Z.yW0};
-   [-1,1].forEach((s,j)=>{P['fr'+j]={x:Xs[0]+s*(rS+rr),y:Z.zW-160*Z.sM,z:0,rz:s*fed/rr};});}
-  /* transfer fingers: carry the blank between stations in front of the die face, open before the punch pushes it in, close after kick-out */
-  {const sh=bolt?boltShape(D,M):null,gy=Z.gy;let gR;
-   if(bolt)gR=(M.red>.01&&gy<sh.bz)?sh.rB:D.rS;else{const ns=nutShape(D,M);gR=M.hex>.5?ns.a:ns.a*D.rho;}
-   let cl=0,fx=Xs[ki===0?1:ki];
-   if(isCut)cl=0;
-   else if(isEj)cl=1-Ee(seg(p,.02,.1));
-   else{const pp=b?b.pPush:.2;cl=(ki>=2?1:0)*(1-Ee(seg(p,pp-.05,pp-.005)))+Ee(seg(p,.82,.88));if(ki>=2&&p<.13)fx=px;}
-   const gap=lerp(.55*Dc+.06*Dc,gR+.06*Dc,clamp(cl,0,1));
-   /* v2.0 Phase D: each finger swings about its pivot on the carriage bar (arm length 1.2 Dc above the jaw): the jaw follows an arc */
-   const arm=1.2*Dc,gp=.36*Dc;[-1,1].forEach((sg,j)=>{const sn=clamp(sg*(gap-gp)/arm,-.9,.9),ph=Math.asin(sn);
-     P['fg'+j]={x:fx+sg*gp+arm*sn,y:E+gy,z:-arm*(1-Math.cos(ph)),ry:ph};});P.tfBar={x:clamp((fx-Xs[1])/Math.max(1,Xs[Z.NL]-Xs[1]),0,1)*Z.Ps};}
-  for(let i=1;i<=Z.NL;i++){P['fp'+i+'a']={vis:false};P['fp'+i+'b']={vis:false};}
-  /* trim: the sheared ring rests on the trim die top, then drops; pierce: the web (wad) is driven out through the die */
-  if(Z.C.B.trim){const tf=key==='trim'?f:0;
-    P.ring=key==='trim'&&(p>=.5||tf>.97)&&p<.9?{x:Xs[ki],y:L+.5*D.k,z:p<.55?0:Math.pow(seg(p,.55,.85),2)*(Z.Ya-Z.yBelt-20)}:{vis:false};}
-  if(!bolt){const pn=keys.indexOf('pierce'),bp=C.B.pierce;
-    if(key==='pierce'&&f>.02&&p<.8){const yF=bp.yE+ramY;P.wad={x:Xs[pn],y:p<.5?Math.min(yF,.65*D.m)-.18*D.m:-.35*D.m-.18*D.m-(p-.5)*4*D.m};}else P.wad={vis:false};}
-  P.cf_disp={val:String(Z.apf.spm)};      /* v2.4: was 10x the monitor value (1640 at M10); one helper now feeds both */
-  const fx=[{kind:'oildrip',x:Xs[ki],y:Z.Ya-.8*Dc-.9*Dc,z:Z.Yf+.25*d,w:.7*Dc,d:.4*Dc,h:.9*Dc,rate:isCut?.25:.45,p,seed:11}];
-  return{P,part,cut:{equip:{n:[0,-1,0],c:Z.Ya}},fx};
-}
 /* =====================================================================
    v2.3 CONTINUOUS PRODUCTION (cold former). In steady running every station holds a blank and all of them are worked on every
    stroke: the cut-off shears a new slug while the six punches form six blanks at once, the transfer moves all of them one
@@ -7872,85 +7808,6 @@ function cfProdTiming(ps){
   c={sig,keys,NL,pS1,pO,lf0:pO,lf1,lw0,lw1,kr0,kr1,fd0,fd1:CF_PT.fd1,open};_CFPT.set(ps,c);return c;
 }
 const cfFeedProd=(ps,p)=>{const t=cfProdTiming(ps);return ease(seg(p,t.fd0,t.fd1));};
-/* shape state of the blank in station j at cycle fraction p (j = 0 cut-off, 1..NL dies, NL+1 finished blank) */
-function cfStationM(ps,j,p){
-  const st=cfStages(ps),M=freshM(),n=Math.min(j,st.length-1);for(let i=0;i<n;i++)CF_FX[st[i].key](M,1,ps);
-  if(j===0)M.len=cfFeedProd(ps,p);else if(j<st.length-1)CF_FX[st[j].key](M,cfFormF(st[j].key,ps,p),ps);
-  return M;
-}
-/* knife (cutter) position along the stations at p */
-function cfKnifeX(Z,T,p){
-  const Ee=ease,X0=Z.Xs[0],X1=Z.Xs[1];
-  if(p<CF_PT.kc0)return X0;if(p<CF_PT.kc1)return lerp(X0,X1,Ee(seg(p,CF_PT.kc0,CF_PT.kc1)));
-  if(p<T.kr0)return X1;if(p<T.kr1)return lerp(X1,Z.kr,Ee(seg(p,T.kr0,T.kr1)));
-  if(p<CF_PT.sh0)return Z.kr;if(p<CF_PT.sh1)return lerp(Z.kr,X0,Ee(seg(p,CF_PT.sh0,CF_PT.sh1)));return X0;
-}
-/* pose of the blank in station j: x along the stations, y tip position on the axis (0 seated, E held in front of the die), z fall */
-function cfProdPart(Z,D,ps,T,j,p){
-  const Xs=Z.Xs,E=Z.E,NL=T.NL,Ee=ease,ramY=cfRamY(Z.S,2*Math.PI*p),M=cfStationM(ps,j,p),H=cfShapeH(D,M);
-  let x=Xs[Math.min(j,NL)],y=E,z=0;
-  if(j===0){x=Xs[0];if(M.len<.005)return{j,x,y,z,ry:0,cy:y+H/2,M,H,vis:false};}
-  else if(j<=NL){
-    const b=Z.C.B[T.keys[j]];
-    x=j===1?lerp(Xs[0],Xs[1],Ee(seg(p,CF_PT.kc0,CF_PT.kc1))):lerp(Xs[j-1],Xs[j],Ee(seg(p,CF_PT.tf0,CF_PT.tf1)));
-    if(p<.5)y=clamp(b.yE+ramY-b.yT,0,E);else y=Math.min(E*Ee(seg(p,CF_PT.ko0,CF_PT.ko1)),Math.max(0,ramY-cfPkoMax(p,Z)));
-  }else{
-    /* finished blank: the last finger pair carries it one pitch past the last die and lets go; it drops onto the discharge belt,
-       rides out and falls into the basket */
-    const zBelt=Z.Ya-(Z.yBelt+Z.Rb),zBsk=Z.Ya-(exitFloorY(Z.Bs,Z.yTb)+Z.Rb),xo=Xs[NL]+Z.Ps,fa=seg(p,.16,.3),fb=seg(p,.74,.92);
-    x=p<.3?lerp(Xs[NL],xo,Ee(seg(p,CF_PT.tf0,CF_PT.tf1))):p<.74?lerp(xo,Z.xCv1,Ee(seg(p,.3,.74))):lerp(Z.xCv1,Z.xb,Ee(fb));
-    z=p<.3?zBelt*fa*fa:p<.74?zBelt:lerp(zBelt,zBsk,fb*fb);
-    y=p<.74?E:lerp(E,Z.yB-H/2,Ee(fb));
-  }
-  return{j,x,y,z,ry:0,cy:y+H/2,M,H};
-}
-/* grip radius of the transfer jaws on a blank */
-function cfGripR(D,M,gy){
-  if(D.family==='bolt'){const sh=boltShape(D,M);return(M.red>.01&&gy<sh.bz)?sh.rB:D.rS;}
-  const ns=nutShape(D,M);return M.hex>.5?ns.a:ns.a*D.rho;
-}
-/* transfer carriage: forward offset dx (0..Ps) and finger lift lz at p */
-function cfTransfer(Z,T,p){
-  const Ee=ease,dx=Z.Ps*(Ee(seg(p,CF_PT.tf0,CF_PT.tf1))-Ee(seg(p,T.lf1,T.lw0))),lz=cfLift(Z)*(Ee(seg(p,T.lf0,T.lf1))-Ee(seg(p,T.lw0,T.lw1)));
-  return{dx,lz};
-}
-const cfLift=Z=>1.15*Z.Rc+.27*Z.Dc;      /* jaws rise clear of the punch holders and the ram block before the carriage runs back */
-/* every machine element at cycle fraction p, with all stations loaded. key/M: the blank the viewer follows (its stage). */
-function cfPosesProd(key,D,ps,M,p){
-  const Z=cfLayout(D,ps),T=cfProdTiming(ps),{Xs,E,Dc,NL}=Object.assign({},Z,{NL:T.NL}),Ee=ease;
-  const base=cfPoses(key,D,ps,M,p),P=base.P,stIdx=key==='eject'?NL+1:Math.max(0,T.keys.indexOf(key));
-  const parts=[];for(let j=0;j<=NL+1;j++)parts.push(cfProdPart(Z,D,ps,T,j,p));
-  const fol=parts[stIdx];
-  /* cut-off */
-  P.knife={x:cfKnifeX(Z,T,p),y:E-.1};
-  {const rr=Math.max(2.2*Z.rS,.18*Dc),fed=(stIdx+cfFeedProd(ps,p))*D.Ls;[-1,1].forEach((s,j)=>{P['fr'+j]={x:Xs[0]+s*(Z.rS+rr),y:Z.zW-160*Z.sM,z:0,rz:s*fed/rr};});}
-  /* knock-out pins: all fire together */
-  for(let i=1;i<=NL;i++){P['pin'+i]={x:Xs[i],y:Z.E*cfKoS(p,Z)-(Z.bolt?1.6*Z.L:2*D.m)};P['koRod'+i]={y:Z.E*cfKoS(p,Z)};}      /* v2.8: the knock-out cam drives every pin */
-  /* transfer: NL finger pairs on one carriage. Pair i grips the blank knocked out of die i and carries it to die i+1
-     (the last pair carries the finished blank out and lets it drop). Each pair opens when its punch picks the blank up. */
-  const tr=cfTransfer(Z,T,p),arm=1.2*Dc,gp=.36*Dc,gy=Z.gy;
-  P.fg0={vis:false};P.fg1={vis:false};
-  for(let i=1;i<=NL;i++){
-    const o=T.open[i],held=p<.5?parts[i+1]:parts[i],gR=cfGripR(D,held.M,gy);
-    const cl=p<.5?1-Ee(seg(p,o[0],o[1])):Ee(seg(p,CF_PT.gr0,CF_PT.gr1));
-    const gap=lerp(Math.min(.61*Dc,Z.Ps/2-.096*Dc),gR+.06*Dc,clamp(cl,0,1)),fx=Xs[i]+tr.dx;
-    [-1,1].forEach((sg,k)=>{const sn=clamp(sg*(gap-gp)/arm,-.9,.9),ph=Math.asin(sn);
-      P['fp'+i+(k?'b':'a')]={x:fx+sg*gp+arm*sn,y:E+gy,z:-arm*(1-Math.cos(ph))-tr.lz,ry:ph};});
-  }
-  P.tfBar={x:tr.dx,z:-tr.lz};
-  /* every trim and pierce station works on every stroke */
-  const kT=T.keys.indexOf('trim');
-  if(kT>0){const tf=cfFormF('trim',ps,p);P.ring=(p>=.5||tf>.97)&&p<.9?{x:Xs[kT],y:Z.L+.5*D.k,z:p<.55?0:Math.pow(seg(p,.55,.85),2)*(Z.Ya-Z.yBelt-20)}:{vis:false};}
-  const kP=T.keys.indexOf('pierce');
-  if(kP>0){const bp=Z.C.B.pierce,f=cfFormF('pierce',ps,p),ramY=cfRamY(Z.S,2*Math.PI*p);
-    P.wad=(f>.02&&p<.8)?{x:Xs[kP],y:p<.5?Math.min(bp.yE+ramY,.65*D.m)-.18*D.m:-.35*D.m-.18*D.m-(p-.5)*4*D.m}:{vis:false};}
-  const fx=[];for(let i=1;i<=NL;i++)fx.push({kind:'oildrip',x:Xs[i],y:Z.Ya-.8*Dc-.9*Dc,z:Z.Yf+.25*Z.d,w:.6*Dc,d:.4*Dc,h:.9*Dc,rate:.3,p,seed:11+i});
-  const comp=parts.filter(q=>q.j!==stIdx&&q.vis!==false);
-  /* a blank from the previous cycle rests in the basket until the next one lands on it */
-  if(!(stIdx===NL+1&&p>=.92)&&p<.92){const r=cfProdPart(Z,D,ps,T,NL+1,1);r.j=NL+2;comp.push(r);}
-  const part={x:fol.x,y:fol.y,z:fol.z,ry:0,cy:fol.cy,vis:fol.vis!==false};
-  return{P,part,cut:base.cut,fx,parts:comp,T};
-}
 
 /* ---- forming loads (illustrative estimates, not FE results). Flow stress sigma = K eps^n; upsetting with Siebel's friction term,
    forward extrusion p = sigma_mean (0.8 + 1.5 ln R), back extrusion and closed-die sizing with constraint factors, shearing at
@@ -8107,7 +7964,6 @@ function cfGrainMachSVG(ps){
 /* ---------- v2.8 Phase B3: knock-out cam shaft. One cam per station on a shaft behind the knock-out housing, turning 1:1 with the crank
    through a side shaft and bevel gears. Each cam pushes a roller follower and push rod onto its knock-out pin (direct acting, lift = E).
    The pin stroke is continuous over the turn: out with the blank 0.60-0.80, held while the fingers grip, back 0.88-0.98. ---------- */
-const CF_KO_BACK=[.88,.98];
 /* ---------- v3.0 Phase B4: punch-side knock-out (PKO). A head formed inside a punch cavity, or a socket or pocket formed on a punch pin,
    grips the punch and would be pulled back with it. A PKO in the punch holds the blank at the die face while the ram starts back:
    a pin in the cavity for head-cavity punches, a stripper sleeve round the forming pin for socket and pocket punches. Its stroke
@@ -8121,39 +7977,6 @@ function cfPkoSpec(D,k){
     return null;}
   if(k==='pre'||k==='pocket'){const pinR=D.rb*1.8,h=(k==='pocket'?.38:.3)*D.m;return{kind:'cpin',h,r:Math.max(.3*pinR,.5),pinR,dep:h};}      /* nut pocket punches: the forming pin is nearly as wide as the punch, so a centre pin runs through it */
   return null;
-}
-/* release window: hold until the ram has drawn back past the deepest cavity (+5 %), then go home over 0.06 of the turn */
-function cfPkoT(Z){
-  const key='_pkoT';if(Z[key])return Z[key];
-  const hm=Math.max(0,...Z.pko.map(q=>q?q.h:0));let pa=.5;
-  while(pa<.8&&cfRamY(Z.S,2*Math.PI*pa)<1.05*hm)pa+=.0025;
-  const a=clamp(Math.max(.58,pa),.58,.7),T={a,b:a+.06,hm};Z[key]=T;return T;
-}
-/* stroke of station i's PKO, mm, measured forward out of the punch (0 = home) */
-function cfPkoS(p,Z,i){
-  const q=Z.pko&&Z.pko[i];if(!q||p<.5)return 0;
-  const T=cfPkoT(Z),ry=x=>cfRamY(Z.S,2*Math.PI*x);
-  if(p<T.a)return Math.min(ry(p),q.h);
-  if(p<T.b)return Math.min(ry(T.a),q.h)*(1-ease(seg(p,T.a,T.b)));
-  return 0;
-}
-const cfPkoMax=(p,Z)=>{let m=0;if(Z.pko)for(let i=1;i<Z.pko.length;i++)m=Math.max(m,cfPkoS(p,Z,i));return m;};
-/* normalized pin stroke; Z given: the pin can only follow the blank as fast as the returning punch makes room (cams are set per job) */
-function cfKoS(p,Z){const a=p<CF_PT.ko0?0:p<CF_PT.ko1?ease(seg(p,CF_PT.ko0,CF_PT.ko1)):p<CF_KO_BACK[0]?1:p<CF_KO_BACK[1]?1-ease(seg(p,CF_KO_BACK[0],CF_KO_BACK[1])):0;
-  return Z&&p>=.5&&p<CF_KO_BACK[0]?Math.min(a,Math.max(0,cfRamY(Z.S,2*Math.PI*p)-cfPkoMax(p,Z))/Z.E):a;}      /* v3.0: and never into a PKO tip */
-function cfKoCam(D,ps){
-  const Z=cfLayout(D,ps),Dc=Z.Dc,E=Z.E,pl=Z.bolt?1.6*Z.L:2*D.m,rb=Math.max(.35*Dc,1.9*E),rr=.12*Dc,yt0=-pl,yr0=Math.min(Z.zBack-rr-E-.3*Dc,yt0-.3*Dc),yc=yr0-rr-rb;
-  return{E,pl,rb,rr,yt0,yr0,yc,wc:Math.min(.35*Dc,.4*Z.Ps),rFn:psi=>{const al=Math.asin(rr/(rb+rr)),N=14;let m=1e9;for(let j=-N;j<=N;j++){const a=al*j/N,u=(((-(psi+a)/(2*Math.PI))%1)+1)%1,R=rb+rr+E*cfKoS(u,Z),s=R*Math.sin(a);if(Math.abs(s)<rr)m=Math.min(m,R*Math.cos(a)-Math.sqrt(rr*rr-s*s));}return m;},
-    xs0:Z.Xs[1]-.6*Dc,xs1:Z.xR+.35*Dc,rs:.16*Dc,xS:Z.xR+.35*Dc};
-}
-/* prism with a polar outline r(psi) in the (y, z) plane, axis x, width w at x0 */
-function cfPolarPrism(rFn,w,x0,bore,N){
-  N=N||180;const pts=[];for(let i=0;i<N;i++){const a=2*Math.PI*i/N;pts.push([a,rFn(a)]);}
-  const n=N,pos=[],idx=[];
-  [-1,1].forEach(s=>pts.forEach(q=>pos.push(x0+s*w/2,q[1]*Math.cos(q[0]),q[1]*Math.sin(q[0]))));
-  [-1,1].forEach(s=>pts.forEach(q=>pos.push(x0+s*w/2,bore*Math.cos(q[0]),bore*Math.sin(q[0]))));
-  for(let i=0;i<n;i++){const j=(i+1)%n;idx.push(i,j,n+i,j,n+j,n+i,2*n+i,2*n+j,i,i,2*n+j,j,3*n+i,n+i,3*n+j,n+i,n+j,3*n+j,2*n+i,3*n+i,2*n+j,2*n+j,3*n+i,3*n+j);      /* v3.6: faces and bore wound outward (were inside out: filled as cut faces in section views) */}
-  return flatGeo(mkGeo(new Float32Array(pos),new Uint32Array(idx),null));      /* v3.6: flat normals (shared vertices smeared face and flank shading into a fan) */
 }
 /* ---------- v2.6 Phase B1: geared flywheel drive. The flywheel sits on a pinion shaft that turns CF_G times faster than the crank;
    a bull gear on the crankshaft takes the drive. Energy goes as the square of speed, so the same flywheel stores CF_G^2 times more. ---------- */
@@ -8179,18 +8002,8 @@ function cfDrive(ps){
      py,pz,a0,phi0:a0+Math.PI-Math.PI/Np+g*a0,xg,xw,Rf};
   _CFDV.set(ps,c);return c;
 }
-/* flywheel rpm at cycle fraction p */
-function cfFlyRpm(V,p){const i=clamp(Math.round(clamp(p,0,1)*V.NS),0,V.NS);return V.wf*Math.sqrt(Math.max(0,1-2*V.def[i]/(V.I*V.wf*V.wf)))*60/(2*Math.PI);}
 /* spur gear prism, axis local x, pitch radius R, N teeth of module m, width w, centred at x0; tooth k centred at angle 2 pi k / N in the (y, z) plane */
 
-function cfExt(D,ps){
-  const Z=cfLayout(D,ps),{Dc,Xs,Ya}=Z,V=cfDrive(ps),H_=cfShell(Z,V),x0=H_.xO-40,x1=Math.max(Z.xb+(Z.Bs.bw+300)/2,H_.xF+1260*Z.sM),z0=Z.yW0-850*Z.sM,z1=H_.zE+980*Z.sM;
-  const top=H_.yD+500*Z.sM,xc=(Xs[0]+Xs[Z.NL])/2;
-  return{w:x1-x0,h:top,cx:(x0+x1)/2,cy:top/2,cz:(z0+z1)/2,d:z1-z0,a:D.d,fz:2*Dc,fy:0,Dc,Rc:Z.Rc,
-    db:{cx:xc,cy:Ya,cz:(Z.y0+Z.zCv1)/2,w:Z.W3+2.4*Dc,h:2.6*Dc+Z.hz},
-    dv:{x:(H_.xO+Z.xR)/2,y:Ya,z:(Z.zCh0+H_.zE)/2,w:Z.xR-H_.xO,h:H_.zE-Z.zCh0},
-    ao:[{x:(H_.xO+Z.xR)/2,z:(Z.zBack+H_.zE)/2,w:Z.xR-H_.xO+300,d:H_.zE-Z.zBack+300,op:.6},{x:H_.xF-225*Z.sM,z:H_.zE+570*Z.sM,w:520*Z.sM,d:920*Z.sM,op:.5},{x:Xs[0],z:Z.zW-400*Z.sM,w:.9*Dc+200,d:700*Z.sM,op:.45},{x:Xs[0],z:Z.yW0-520*Z.sM,w:700*Z.sM,d:700*Z.sM,op:.5},{x:Z.xb,z:Z.yB,w:Z.Bs.bw+360,d:Z.Bs.bd+360,op:.5}]};
-}
 
 /* ===== P11.6 threading machines (v0.16): flat-die roller, die-head threader, bent-shank nut tapper (04_EQUIPMENT_SPECS.md section 6) =====
    Rig-local millimetres, part axis +y. Roller and tapper keep the vertical frame; the die-head threader is flipped (rig.rotation.z = PI,
@@ -9656,234 +9469,13 @@ function hmiTex(){const W=640,H=428,c=document.createElement('canvas');c.width=W
     for(let i=0;i<8;i++){bx(16+i*77,338,69,32,i===5?'#a87b12':'#1c6a3a');x.fillStyle='#fff';f(700,18);x.textAlign='center';x.fillText('ST '+(i+1),50+i*77,360);}['HOME','RECIPE','TOOLS','ALARMS','TREND','SERVICE'].forEach((v,i)=>{bx(8+i*105,382,99,38,i?'#22364d':'#e87722');x.fillStyle='#fff';f(700,19);x.fillText(v,57+i*105,408);});t.needsUpdate=true;};
   draw();DECAL_REDRAW.push(draw);return t;}
 
-/* =====================================================================
-   NUT FORMER after the catalogue "Horizontal Cold Former", nut and part former LS-C-NF, six stations: red cast frame, low sheet-steel covers in the green of the bolt former on a black oil pan with a raised hood over the
-   flywheel, adjusting nuts in a clamping plate at the die end, geared four-roll wire feed, straightener on its own pedestal, free-standing cabinet with meters, black steps.
-   One-piece cast frame with the tooling at the wire end and a geared, flywheel-driven eccentric shaft at the drive end. Wire comes in along -z at the first station; the slide (ram) carries the
-   punches toward the dies along -z; blanks leave to the operator side (+x). The covers (items cv_...) are drawn only in the closed machine view.
-   ===================================================================== */
 letter('st1','1',44,44,{c:'#e87722',w:800});letter('st2','2',44,44,{c:'#e87722',w:800});letter('st3','3',44,44,{c:'#e87722',w:800});letter('st4','4',44,44,{c:'#e87722',w:800});letter('st5','5',44,44,{c:'#e87722',w:800});letter('st6','6',44,44,{c:'#e87722',w:800});
 plate('np_cf','',[['STATIONS','6 + CUT-OFF'],['MOTOR','SEE DRIVE'],['AIR','6 bar'],['OIL','ISO VG 46']]);
 /* flat loop round two wheels in the zy plane: outline points, wheels at (z,y) with radius r */
 function loopPts(z1,y1,r1,z2,y2,r2,o,n){o=o||0;n=n||40;const d=Math.hypot(z2-z1,y2-y1),ph=Math.atan2(y2-y1,z2-z1),al=Math.acos(clamp((r1-r2)/d,-1,1)),P=[];for(let i=0;i<=n;i++){const a=ph+al+(2*Math.PI-2*al)*i/n;P.push([z1+(r1+o)*Math.cos(a),y1+(r1+o)*Math.sin(a)]);}for(let i=0;i<=n;i++){const a=ph-al+2*al*i/n;P.push([z2+(r2+o)*Math.cos(a),y2+(r2+o)*Math.sin(a)]);}return P;}
-FB.prototype.belt=function(m,z1,y1,r1,z2,y2,r2,x0,w,t){return this.ext(m,loopPts(z1,y1,r1,z2,y2,r2,t||4),'zy',x0,w,{holes:[loopPts(z1,y1,r1,z2,y2,r2,0).reverse()],bevel:.6});};
 const circPts=(cx,cy,r,n,a0,a1)=>Array.from({length:n+1},(_,i)=>{const a=(a0||0)+((a1===undefined?2*Math.PI:a1)-(a0||0))*i/n;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];});
 const hole=(cx,cy,r,n)=>circPts(cx,cy,r,n||40).slice(0,-1).reverse();
 const rrect=(x0,y0,x1,y1,r,n)=>[...circPts(x1-r,y1-r,r,n||5,0,Math.PI/2),...circPts(x0+r,y1-r,r,n||5,Math.PI/2,Math.PI),...circPts(x0+r,y0+r,r,n||5,Math.PI,1.5*Math.PI),...circPts(x1-r,y0+r,r,n||5,1.5*Math.PI,2*Math.PI)];
-cfShell=function(Z,V){const sM=Z.sM,xO=V.xw-.75*V.fw-34*sM,zE=Math.max(Z.zEnd,V.py+V.Rw,Z.yC+V.Rg)+50*sM,yT=CF_YA+Z.hTop,yD=Math.max(yT+300*sM,CF_YA-V.pz+V.Rw+60*sM),zA=Z.zBack-60*sM,zb0=Z.zBack+20*sM,zb1=Z.zCh0+110*sM,xF=Z.xR+30*sM;
-  return{xO,zE,yD,yT,zS:zb1,yP:Math.min(.2*Z.yBed,170*sM),zA,zb0,zb1,xF,xB:xF+150*sM,yBay:CF_YA+165*sM,xG:Z.xL+.3*(Z.xR-Z.xL)};};
-EQ_ITEMS.cf=function(D,ps){
-  const Z=cfLayout(D,ps),{bolt,L,keys,Rp,Dc,Rc,Ps,yBot,Xs,yPl,Ya,sM,W3,xc,hz,y0,bt,xL,xR,zBack,Lram,yR0,cr,cl,yC,Rf,zEnd,yBelt,yBed,zCh0,xCv0,xCv1,NL,E}=Z,V=cfDrive(ps),H=cfShell(Z,V),{xO,zE,yT,yP,zA,zb1,xF}=H,rS=Z.rS,K=cfKoCam(D,ps);
-  const B=new MB(rigOf('cf',D,ps),'equip'),s=sM,G='equip',FR='paintNFr',SK='paintNFg',GN='paintNFg',AN='k_blk',KF=cfKoCam(D,ps),zc0=Math.min(zA,KF.yc-KF.rb-KF.E-.12*Dc-.95*Dc)-10*s,hc=Math.max(.26*Dc,1.2*rS),yBr=Z.Yf-hc-.5*Dc,bx0=Xs[1]-Rc,bx1=Xs[NL]+Rc,bw=bx1-bx0,bm=(bx0+bx1)/2,rw=Math.max(bw,.8*W3);
-  /* ---------- tooling ---------- */
-  /* die block: heat-treated steel with a bore for every die, clamping wedges on top, coolant manifold */
-  B.p('breast',c=>{const x0=xc-W3/2,x1=xc+W3/2;c.ext('castIron',rrect(x0,Ya-hz,x1,Ya+hz,.08*Dc),'xy',y0,yBr-y0,{holes:Xs.map(x=>hole(x,Ya,Rc,44)),bevel:2,crease:.5});
-    for(const q of[-1,1])c.b2('toolSteel',x0+.1*Dc,x1-.1*Dc,Ya+q*hz-(q>0?0:.12*Dc),Ya+q*hz+(q>0?.12*Dc:0),y0+.1*Dc,yBr-.15*Dc,1.5,2);
-    for(let i=0;i<=NL;i++)for(const q of[-1,1])c.bolt(Xs[i]+(i<NL?Ps/2:Ps*.46),Ya+q*.62*Dc,yBr,'z',.075*Dc,'blk',.1);});
-  B.p('clamps',c=>{for(let i=0;i<=NL;i++){const x=Xs[i];c.ext('toolSteel',[[x-.3*Ps,Ya+hz+.12*Dc],[x+.3*Ps,Ya+hz+.12*Dc],[x+.24*Ps,Ya+hz+.42*Dc],[x-.24*Ps,Ya+hz+.42*Dc]],'xy',y0+.12*Dc,yBr-y0-.35*Dc,{bevel:1});c.hb(x,Ya+hz+.42*Dc,(y0+yBr)/2,'y',.12*Dc);
-      if(i)c.lab('st'+i,x,Ya+hz+.27*Dc,yBr-.2*Dc,.26*Dc,.26*Dc,'z');}
-    /* coolant oil rail with a copper line to every die */
-    c.pp('brass',[[Xs[0]-.4*Ps,Ya+hz+.72*Dc,y0+.2*Dc],[Xs[NL]+.55*Ps,Ya+hz+.72*Dc,y0+.2*Dc],[Xs[NL]+.55*Ps,Ya+hz+1.5*Dc,y0+.2*Dc]],.09*Dc,.2*Dc);
-    for(let i=0;i<=NL;i++){const x=Xs[i]+.36*Ps;c.cyl('brass',.075*Dc,.14*Dc,x,Ya+hz+.76*Dc,y0+.2*Dc,'y',{seg:6,ch:.5});c.pp('copper',[[x,Ya+hz+.9*Dc,y0+.2*Dc],[x,Ya+hz+1.05*Dc,y0+.2*Dc],[x,Ya+hz+1.05*Dc,yBr],[x-.1*Ps,Ya+hz*.95,yBr+.42*Dc]],.035*Dc,.12*Dc);}},{sec:null});
-  const hwD=Math.min(Ps/2-.05*Dc,Rc+.12*Dc);
-  keys.forEach((k,i)=>{const b=cfBore(D,k,L,Z),x=Xs[i],Ro=k==='cut'?rS*2.2:Rp,col=k!=='cut'&&!b.hexA&&b.prof[b.prof.length-1][0]>0&&b.top<=L+1e-6,yC0=col?L-hc:b.top,pr=col?b.prof.map(q=>[q[0],Math.min(q[1],yC0)]).filter((q,j,a)=>j===0||q[1]>a[j-1][1]+1e-6):b.prof;
-    const ins=dieGeo(pr,Ro,b.hexA);ins.translate(x,0,0);B.g('dI'+i,ins,'dieCarbide');const bot=Math.min(yBot,b.bot),cT=Math.min(col?yC0:b.top,k==='trim'?b.bot:b.top),R1=Math.max(Ro+.05*Dc,Math.min(hwD,.98*Rc));
-    /* shrink ring in two shells, clamping flange with four screws */
-    const sh=(ra,rb,a,c_,m,id)=>{const g=dieGeo([[ra,a],[ra,c_]],rb);g.translate(x,0,0);B.g(id,g,m);};sh(Ro,R1,bot,cT,'dieSteel','dC'+i);
-    if(k==='trim')sh(Rp,R1,b.bot,b.top,'dieSteel','dH'+i);
-    if(col){const rT=b.prof[b.prof.length-1][0],rC=Math.min(R1,Math.max(1.9*rT,rT+.14*Dc));const g=mergeGeos([dieGeo([[rT+.04,yC0],[rT+.04,L]],rC),dieGeo([[rC,yC0],[rC,yC0+Math.max(.06*Dc,1.6)]],Math.min(hwD,rC+.1*Dc))]);g.translate(x,0,0);B.g('dK'+i,g,'insertBlack');}
-    B.p('dF'+i,c=>{const zf=Math.min(cT,yC0)-.16*Dc;c.ext('dieSteel',rrect(x-hwD,Ya-hwD,x+hwD,Ya+hwD,.1*Dc),'xy',yBr,Math.max(1,zf-yBr),{holes:[hole(x,Ya,R1+.02,44)],bevel:1.1});for(const a of[-1,1])for(const q of[-1,1])c.bolt(x+a*(hwD-.1*Dc),Ya+q*(hwD-.1*Dc),zf,'z',.06*Dc,'blk',.3);});});
-  /* cut-off: wire, wire stop, half-open knife on its slide */
-  B.g('wire',mergeGeos([frustum(rS,0,rS,1,40,false),capDisc(rS,1,40,true)]),'body',{sec:null});
-  B.p('stop',c=>{const x=Xs[0],z=Z.E+D.Ls+.3;c.cyl('toolSteel',.2*Dc,.3*Dc,x,Ya,z,'z',{ch:1.5});c.box('oilyTool',.5*Dc,.52*Dc,.34*Dc,x,Ya,z+.42*Dc,2,2);c.cyl('steel',.09*Dc,1.2*Dc,x,Ya,z+.55*Dc,'z');c.cyl('zinc',.17*Dc,.12*Dc,x,Ya,z+.62*Dc,'z',{seg:6});c.cyl('zinc',.17*Dc,.12*Dc,x,Ya,z+.78*Dc,'z',{seg:6});c.b2('oilyTool',x-1.35*Dc,x-.2*Dc,Ya+.1*Dc,Ya+.3*Dc,z+.3*Dc,z+.54*Dc,2,2);c.b2(FR,x-1.6*Dc,x-1.25*Dc,Ya-hz,Ya+.4*Dc,z+.2*Dc,z+.7*Dc,3,2);c.hb(x-1.42*Dc,Ya+.4*Dc,z+.42*Dc,'y',.11*Dc);});
-  B.g('knife',cfKnifeGeo(rS,Z.kh,Dc),'oilyTool');
-  B.p('kslide',c=>{const x=Z.kr-1.15*Dc,z=E+.05*Dc,g=2.2*rS+.12*Dc;for(const q of[-1,1]){c.b2('toolSteel',x-.75*Dc,x+.75*Dc,Ya+q*g-.1*Dc,Ya+q*g+.1*Dc,z-.05*Dc,z+.05*Dc,1);c.b2('brassGear',x-.75*Dc,x+.75*Dc,Ya+q*(g-.115*Dc)-.012*Dc,Ya+q*(g-.115*Dc)+.012*Dc,z-.05*Dc,z+.05*Dc,.2);for(let i=0;i<4;i++)c.bolt(x+(-.6+.4*i)*Dc,Ya+q*g,z+.05*Dc,'z',.05*Dc,'blk',.4);}});
-  /* knock-out pins, die side */
-  const pr=Math.max(bolt?D.rP*.75:D.rb*.9,.8),pl=bolt?1.6*L:2*D.m;for(let i=1;i<=NL;i++)B.g('pin'+i,cylGeo(pr,pl,28),'toolSteel');
-  /* ---------- knock-out box behind the dies: housing with a bolted cover, cam shaft, roller followers ---------- */
-  B.p('kickBox',c=>{const x0=Xs[1]-Rc-.2*Dc,x1=Xs[NL]+Rc+.2*Dc,za=zBack,zb=y0,yk=Ya+hz+.35*Dc;c.ext(FR,rrect(x0,Ya-hz-.1*Dc,x1,yk,.08*Dc),'xy',za,zb-za-.5,{holes:Xs.slice(1).map(x=>hole(x,Ya,Math.max(pr*1.5,.16*Dc),24)),bevel:3});
-    c.b2(SK,x0+.1*Dc,x1-.1*Dc,yk,yk+.08*Dc,za+.12*Dc,zb-.5*Dc,2,2);for(const x of[x0+.25*Dc,xc+Ps*.5,x1-.25*Dc])for(const z of[za+.28*Dc,zb-.66*Dc])c.hb(x,yk+.08*Dc,z,'y',.09*Dc);});
-  {const cams=[];for(let i=1;i<=NL;i++)cams.push(cfPolarPrism(K.rFn,K.wc,Xs[i],K.rs*1.02));B.g('koCam',mergeGeos(cams),'toolSteel');
-   B.p('koCam',c=>{c.cyl('steel',K.rs,K.xs1-K.xs0,K.xs0,0,0,'x');for(let i=1;i<=NL;i++)c.ring('blk',K.rs*1.7,K.rs*1.01,K.wc*1.5,Xs[i]-K.wc*.75,0,0,'x');for(const x of[K.xs0+.1*Dc,Xs[NL]+.55*K.wc+.24*Dc])c.ring('brass',K.rs*1.9,K.rs*1.01,.16*Dc,x,0,0,'x');c.tr(K.xS,0,0,()=>{c.lathe('toolSteel',[[.06*Dc,-.11*Dc],[.32*Dc,-.11*Dc],[.32*Dc,-.05*Dc],[.1*Dc,.11*Dc],[.06*Dc,.11*Dc]],0,0,0,'-x',40);});},{fr:'l',fol:'koCam'});
-   const rM=K.rb+K.E+.12*Dc,cx0=Xs[1]-.5*K.wc-.2*Dc,cx1=Xs[NL]+.5*K.wc+.2*Dc,za=K.yc-rM,zb=K.yr0+K.rr+K.E+.12*Dc,tw=.07*Dc;
-   B.p('koCase',c=>{/* oil-tight cam case: ribbed walls, round corners, end covers, oil sight glass */
-     const o=rrect(za,Ya-rM,zb,Ya+rM,.22*Dc),q=rrect(za+tw,Ya-rM+tw,zb-tw,Ya+rM-tw,.18*Dc);c.ext(FR,o,'zy',cx0,cx1-cx0,{holes:[q.slice().reverse()],bevel:1.5});for(const x of[cx0-tw,cx1])c.ext(FR,o,'zy',x,tw,{holes:[hole(K.yc,Ya,K.rs*2.1,30)],bevel:1.5});
-     for(const x of[cx0-tw-.05*Dc,cx1+tw])c.ring('steel',K.rs*3.2,K.rs*1.15,.05*Dc,x,Ya,K.yc,'x');c.circ(cx1+tw+.05*Dc,Ya,K.yc,'x',K.rs*2.6,6,.05*Dc);c.circ(cx0-tw-.05*Dc,Ya,K.yc,'-x',K.rs*2.6,6,.05*Dc);
-     for(let i=1;i<NL;i++)c.ext(FR,o,'zy',(Xs[i]+Xs[i+1])/2-.03*Dc,.06*Dc,{holes:[rrect(za-.1,Ya-rM-.1,zb+.1,Ya+rM+.1,.22*Dc).slice().reverse()].slice(1),bevel:.6});
-     c.b2(SK,cx0+.15*Dc,cx1-.15*Dc,Ya+rM,Ya+rM+.09*Dc,za+.25*Dc,zb-.2*Dc,2,2);for(let i=0;i<5;i++)for(const z of[za+.36*Dc,zb-.31*Dc])c.hb(lerp(cx0+.3*Dc,cx1-.3*Dc,i/4),Ya+rM+.09*Dc,z,'y',.07*Dc);
-     c.tr(lerp(cx0,cx1,.3),Ya-.2*rM,za,()=>{c.cyl('steel',.16*Dc,.05*Dc,0,0,0,'-z');c.cyl('oil',.11*Dc,.06*Dc,0,0,0,'-z');});c.tr(xc,Ya+rM+.09*Dc,(za+zb)/2,()=>{c.cyl('blk',.16*Dc,.16*Dc,0,0,0,'y',{ch:2});});});
-   B.p('koNuts',c=>{const zf=za-.02*Dc,h=.42*Dc;c.ext('toolSteel',rrect(cx0-.1*Dc,Ya-h,cx1+.1*Dc,Ya+h+.36*Dc,.08*Dc),'xy',zf-.22*Dc,.22*Dc,{bevel:1.4});c.b2('brassGear',cx0,cx1,Ya+h*.1+.30*Dc,Ya+h+.30*Dc,zf-.26*Dc,zf-.20*Dc,1);
-     for(let i=1;i<=NL;i++){const x=Xs[i],z=zf-.22*Dc;c.cyl('steel',.31*Dc,.05*Dc,x,Ya-.05*Dc,z,'-z',{ch:.6});c.cyl('steel',.29*Dc,.26*Dc,x,Ya-.05*Dc,z-.05*Dc,'-z',{seg:6,ch:1.4});c.cyl('steel',.15*Dc,.36*Dc,x,Ya-.05*Dc,z-.31*Dc,'-z',{ch:.05*Dc});c.cyl('toolSteel',.11*Dc,.05*Dc,x,Ya-.05*Dc,z-.67*Dc,'-z',{ch:.03*Dc});for(const q of[.36,.52,.68])c.bolt(x+(q>.5&&q<.6?.18*Dc:0),Ya+q*Dc,z-.04*Dc,'-z',.055*Dc,'blk',0);c.bolt(x-.18*Dc,Ya+.52*Dc,z-.04*Dc,'-z',.04*Dc,'blk',0);}});
-   for(let i=1;i<=NL;i++)B.p('koRod'+i,c=>{c.cyl('toolSteel',K.rr,.8*K.wc,-.4*K.wc,0,0,'x');c.cyl('blk',K.rr*.45,1.3*K.wc,-.65*K.wc,0,0,'x');for(const q of[-1,1])c.b2('oilyTool',q*.52*K.wc-.09*K.wc,q*.52*K.wc+.09*K.wc,-.2*K.rr,K.rr*2,-.6*K.rr,.6*K.rr,1);c.cyl('oilyTool',Math.max(.5*K.rr,1.4),K.rr*1.4,0,K.rr*1.7,0,'y');c.cyl('steel',Math.max(.34*K.rr,.9),K.yt0-K.yr0-2.9*K.rr,0,K.rr*2.9,0,'y',{seg:18});c.push(0,K.rr*3.2,0,0,0,Math.PI/2);c.spring('zinc',.5*Dc,Math.max(.9*K.rr,2.6),.02*Dc+.3,8);c.pop();},{fr:'l'});
-   /* koRod is posed in y only: draw it at its station */
-   B.items.forEach(q=>{const m=/^koRod(\d)/.exec(q.id);if(m)q.geo.translate(Xs[+m[1]],K.yr0,0);});
-   B.p('koSide',c=>{const h=(Z.yC-K.yc)/2;c.cyl('steel',K.rs,2*h,0,-h,0,'y');for(const q of[-1,1])c.lathe('toolSteel',[[K.rs,0],[.32*Dc,0],[.32*Dc,.06*Dc],[.1*Dc,.22*Dc],[K.rs,.22*Dc]],0,q*h-q*.0,0,q>0?'-y':'y',40);for(const y of[-.42*h,.42*h]){c.ring('blk',K.rs*2.2,K.rs,.2*Dc,0,y-.1*Dc,0,'y');c.ring('zinc',K.rs*2.6,K.rs,.05*Dc,0,y-.025*Dc,0,'y');}},{fr:'l'});
-   B.p('koGuide',c=>{c.b2('toolSteel',Xs[1]-.4*Dc,Xs[NL]+.4*Dc,Ya-.35*Dc,Ya+.35*Dc,K.yr0+K.rr+K.E+.13*Dc,K.yr0+K.rr+K.E+.25*Dc,1.5);for(let i=1;i<=NL;i++)c.ring('brass',.16*Dc,Math.max(.34*K.rr,.9)+.05,.2*Dc,Xs[i],Ya,K.yr0+K.rr+K.E+.09*Dc,'z');});
-   B.p('koSideBrg',c=>{[K.yc+.25*(Z.yC-K.yc),K.yc+.75*(Z.yC-K.yc)].forEach(z=>{const x=K.xS+.45*Dc;c.at(x,Ya,z,'z',()=>c.pillow('castIron',K.rs,.3*Dc,.62*Dc));c.b2(FR,xR-.2*Dc,x+.6*Dc,Ya-.62*Dc-.14*Dc,Ya-.62*Dc,z-.3*Dc,z+.3*Dc,2);});});
-   /* adjusting screws of the knock-out on top of the box */
-   B.p('koAdj',c=>{const yb=Ya+hz+.43*Dc,z=lerp(zBack,y0,.42);for(let i=1;i<=NL;i++){const x=Xs[i];c.cyl('steel',.075*Dc,.7*Dc,x,yb,z,'y');for(const h of[.02,.32,.46])c.cyl('zinc',.16*Dc,.1*Dc,x,yb+h*Dc,z,'y',{seg:6,ch:.6});c.cyl('blk',.12*Dc,.08*Dc,x,yb+.7*Dc,z,'y',{ch:1});c.box('key',.02*Dc,.012*Dc,.2*Dc,x,yb+.784*Dc,z,.1);}});}
-  /* ---------- slide: punch block, body on bronze-lined ways, wedge adjusters ---------- */
-  B.p('ramBlk',c=>{const h=Rc*1.15;c.b2('toolSteel',bx0-.1*Dc,bx1+.1*Dc,Ya-h,Ya+h,yPl,yPl+bt,2.4,2);for(let i=1;i<=NL;i++)for(const q of[-1,1])c.bolt(Xs[i]+Ps*(i<NL?.5:.4),Ya+q*h*.72,yPl,'-z',.07*Dc,'blk',.3);});
-  B.p('ramBody',c=>{const z0=yPl+bt,z1=z0+Lram,xa=bm-rw/2,xb=bm+rw/2;c.ext('castIron',[[xa,z0],[xb,z0],[xb,z1],[bm+.26*W3,z1],[bm+.26*W3,z1-.9*Dc],[bm-.26*W3,z1-.9*Dc],[bm-.26*W3,z1],[xa,z1]],'xz',Ya-hz,2*hz,{bevel:3});
-    c.b2('toolSteel',xa+.12*Dc,xb-.12*Dc,Ya+hz,Ya+hz+.05*Dc,z0+.2*Dc,z1-1.1*Dc,1);for(const q of[-1,1]){const x=q<0?xa:xb;c.b2('brassGear',x+(q<0?-.05*Dc:0),x+(q<0?0:.05*Dc),Ya-hz*.86,Ya+hz*.86,z0+.1*Dc,z1-.1*Dc,.8);for(let i=0;i<5;i++)c.b2('hole',x+(q<0?-.052*Dc:.05*Dc),x+(q<0?-.05*Dc:.052*Dc),Ya-hz*.7,Ya+hz*.7,lerp(z0,z1,(i+.5)/5)-1.2,lerp(z0,z1,(i+.5)/5)+1.2,.1);}
-    c.cyl('steel',.24*Dc,rw*.9,bm-rw*.45,Ya,yR0,'x');for(const q of[-1,1])c.cyl('zinc',.3*Dc,.05*Dc,bm+q*(rw*.45)+(q<0?-.05*Dc:0),Ya,yR0,'x');for(let i=1;i<=NL;i++){c.hb(Xs[i]-.22*Ps,Ya+hz+.05*Dc,z0+.4*Dc,'y',.09*Dc);c.hb(Xs[i]+.22*Ps,Ya+hz+.05*Dc,z0+.4*Dc,'y',.09*Dc);}});
-  B.p('ramAdj',c=>{const h=Rc*1.15,w=Math.min(.8*Ps,1.3*Dc),z=yPl+bt+.62*Dc;for(let i=1;i<=NL;i++){const x=Xs[i];c.ext('paintSignal',[[z-.55*Dc,Ya+h],[z+.55*Dc,Ya+h],[z+.55*Dc,Ya+h+.34*Dc],[z-.2*Dc,Ya+h+.6*Dc],[z-.55*Dc,Ya+h+.6*Dc]],'zy',x-w/2,w,{bevel:1.4});c.cyl('steel',.08*Dc,.55*Dc,x,Ya+h+.34*Dc,z+.22*Dc,'y');c.cyl('zinc',.15*Dc,.1*Dc,x,Ya+h+.5*Dc,z+.22*Dc,'y',{seg:6});c.cyl('brass',.13*Dc,.03*Dc,x,Ya+h+.36*Dc,z+.22*Dc,'y');if(i)c.lab('st'+i,x,Ya+h+.42*Dc,z-.555*Dc,.26*Dc,.26*Dc,'-z');}});
-  for(let i=1;i<=NL;i++){const k=keys[i],h=Z.phOf(k);let pg;
-    {const a=D.apo*D.rho*1.03;if(k==='upset'||k==='upset2'||k==='hexf')pg=punchGeo(a-.05,h,0,0);else if(k==='pre'||k==='pocket')pg=pinPunchGeo(a-.05,h,D.rb*1.8,(k==='pocket'?.38:.3)*D.m,false);else pg=cylGeo(D.rb,h,40);}
-    B.g('pn'+i,pg,k==='upset'||k==='upset2'||k==='hexf'?'punchTool':'punchInsert');
-    pg.computeBoundingBox();const bb=pg.boundingBox,rp=Math.max(-bb.min.x,bb.max.x),hw=Math.min(.86*Rc,Math.max(.5*Dc,1.08*rp)),wn=Math.min(hw,1.2*rp+.02*Dc),ch=hw-wn,Lh=Math.max(ch+.2*Dc,yPl-(Z.C.B[k].yE+h));
-    /* round holder with a clamping nut and spanner flats, seated in a square pocket of the punch block */
-    B.g('pc'+i,polarSolid([{r:0,y:0,kind:0},{r:wn,y:0,kind:0},{r:hw,y:ch,kind:0},{r:hw,y:Lh*.55,kind:0},{r:hw*.93,y:Lh*.57,kind:0},{r:hw*.93,y:Lh*.63,kind:0},{r:hw,y:Lh*.65,kind:0},{r:hw,y:Lh,kind:0},{r:0,y:Lh,kind:0}],96,1,1),'punchSteel');B.g('pq'+i,cylG(Math.max(rp*.75,.6),Math.max(.01,Lh),24,0,Lh/2,0,'y'),'punchTool');
-    const q=Z.pko[i];if(q){const Lk=Math.max(1,yPl-Z.C.B[k].yE+.3*bt);B.g('pko'+i,q.kind==='pin'?cylG(q.r,Lk,20,0,Lk/2,0,'y'):q.kind==='cpin'?cylG(q.r,Lk+q.dep-.04,20,0,(Lk-q.dep+.04)/2,0,'y'):mergeGeos([polarSolid([{r:q.ri,y:.04,kind:0},{r:q.ro,y:.04,kind:0},{r:q.ro,y:Math.min(Lk,q.h+.6*Dc),kind:0},{r:q.ri,y:Math.min(Lk,q.h+.6*Dc),kind:0}],48,1,1),cylG(Math.max(.35*q.ro,.6),Lk,16,(q.ri+q.ro)/2,Lk/2,0,'y')]),'punchSteel');}}
-  B.g('wad',cylGeo(D.rb*.97,.18*D.m,32),'body',{sec:null});
-  /* ---------- eccentric shaft, connecting rod, gears, flywheel with clutch-brake ---------- */
-  B.p('conrod',c=>{const r2=.52*Dc,r1=.4*Dc,w=.34*W3,o=[...circPts(0,cl,r2,20,-.9,Math.PI+.9),...circPts(0,0,r1,16,Math.PI-.55,2*Math.PI+.55)];c.at(bm-w/2,0,0,'x',()=>{});c.push(bm,0,0,0,Math.PI/2,0);/* local x = -rig z */c.ext('paintSteelB',o,'xy',-w/2,w,{holes:[hole(0,cl,.3*Dc,32),hole(0,0,.25*Dc,28)],bevel:2.4,seg:2});for(const z of[-w/2-1.5,w/2-.5])c.ext('paintSteelB',[...circPts(0,cl*.72,r2*.4,10,0,Math.PI),...circPts(0,cl*.28,r1*.4,10,Math.PI,2*Math.PI)],'xy',z,2,{bevel:.6});c.pop();
-    c.ring('brass',.3*Dc,.262*Dc,w+4,bm-w/2-2,cl,0,'x');c.ring('brass',.25*Dc,.242*Dc,w+4,bm-w/2-2,0,0,'x');for(const x of[-.3,.3])for(const z of[-1,1])c.hb(bm+x*w,cl+r2*.82,z*r2*.72,'y',.1*Dc);},{fr:'l'});
-  B.p('crank',c=>{const xa=xL-150*s,xb=xR+30*s;c.cyl('steel',.32*Dc,bm-.25*W3-.18*Dc-xa,xa,0,0,'x',{ch:2});c.cyl('steel',.32*Dc,xb-(bm+.25*W3+.18*Dc),bm+.25*W3+.18*Dc,0,0,'x',{ch:2});c.cyl('chrome',.26*Dc,.5*W3,bm-.25*W3,cr,0,'x');
-    for(const q of[-1,1]){const x=bm+q*(.25*W3+.09*Dc)-.09*Dc,Rw=cr+.95*Dc;c.push(0,0,0,0,Math.PI/2,0);c.ext('castIron',[...circPts(0,cr,.46*Dc,14,-.2,Math.PI+.2),...circPts(0,0,Rw,24,Math.PI+.32,2*Math.PI-.32)],'xy',x,.18*Dc,{bevel:2});c.pop();c.circ(q<0?x:x+.18*Dc,-Rw*.55,0,q<0?'-x':'x',.24*Dc,5,.06*Dc);}
-    c.ring('blk',.42*Dc,.32*Dc,.1*Dc,xb-.4*Dc,0,0,'x');c.cyl('blk',.2*Dc,.24*Dc,xb,0,0,'x');},{fr:'l'});
-  B.p('bullGear',c=>{c.gear('gearSteel',V.Rg,V.N,V.xg-V.wg/2,V.wg,.33*Dc,{n:6});c.circ(V.xg-V.wg*.66,0,0,'-x',.47*Dc,8,.05*Dc);},{fr:'l',sec:null});
-  B.p('fly',c=>{const w=V.fw,x=V.xw-w/2,R=V.Rw,n=6,r0=.7*R;/* grooved rim, five-hole web, hub with clutch and rotary air union */
-    c.pulley('castIron',R,x,w,r0,{n:4,seg:96});c.push(0,0,0,0,Math.PI/2,0);c.ext('castIron',circPts(0,0,r0+1,72).slice(0,-1),'xy',x+w*.36,w*.28,{holes:[hole(0,0,.16*R,30),...Array.from({length:n},(_,i)=>hole(Math.cos(i*Math.PI/3)*.45*R,Math.sin(i*Math.PI/3)*.45*R,.12*R,28))],bevel:2.5});c.pop();
-    c.ring('castIron',.26*R,.1*R,w*1.02,x-w*.01,0,0,'x',{ch:3});c.cyl('paintSignal',.24*R,w*.34,x-w*.3,0,0,'x',{ch:4});for(let i=0;i<22;i++){c.push(0,0,0,i*Math.PI/11,0,0);c.box('paintSignal',w*.26,R*.05,2.4,x-w*.16,.245*R,0,.5);c.pop();}c.hcirc(x-w*.3,0,0,'-x',.17*R,8,.017*R);c.cyl('steel',.07*R,w*.3,x-w*.6,0,0,'x',{ch:2});c.cyl('brass',.05*R,w*.26,x-w*.8,0,0,'x',{ch:2});
-    c.circ(x+w*.36,0,0,'-x',.21*R,10,.014*R);c.push(0,0,0,.4,0,0);c.box('yellow',1.4,.1*R,.03*R,x-.6,.84*R,0,.3);c.pop();},{fr:'l',sec:null});
-  B.p('pinion',c=>{const x1=V.xg+V.wg/2+70*s,rs=Math.max(.11*Dc,.1*V.Rp+8*s);c.gear('gearSteel',V.Rp,V.Np,V.xg-V.wg*.55,V.wg*1.1,rs,{web:0});c.cyl('steel',rs,x1-V.xw,V.xw,0,0,'x');c.ring('zinc',rs*1.5,rs,8*s,V.xg+V.wg*.56,0,0,'x');},{fr:'l',sec:null});
-  B.p('pinBrg',c=>{const rs=Math.max(.11*Dc,.1*V.Rp+8*s),yF=Ya-V.pz;[V.xg+V.wg/2+36*s,(V.xg-V.wg/2+V.xw+V.fw/2)/2].forEach((x,i)=>{const w=i?22*s:44*s;c.push(x,yF,V.py);c.ring('castIron',rs*2.3,rs*1.02,w,-w/2,0,0,'x',{ch:2});c.circ(i?-w/2:w/2,0,0,i?'-x':'x',rs*1.85,6,rs*.17);c.pop();
-    c.ext('castIron',[[V.py-2.2*rs,yF],[V.py-3.6*rs,yT-4],[V.py+3.6*rs,yT-4],[V.py+2.2*rs,yF]].map(q=>[q[0],Math.min(q[1],yF)]),'zy',x-w*.35,w*.7,{bevel:1.5});});},{sec:null});
-  /* motor on the deck, belts to the flywheel */
-  const yM=yT+.38*Rf,zM=yC-.62*Rf,rpM=.17*Rf,mL=Math.max(320*s,.8*Rf),mx=V.xw+V.fw*.55+36*s;
-  B.p('motor',c=>{c.tr(mx,yM,zM,()=>c.mot(mL,.62*Rf,{feet:1}));for(const z of[-1,1])c.b2('steel',mx+8*s,mx+mL*.86,yT+.0*s,yM-.62*Rf*.5-.62*Rf*.09,zM+z*.62*Rf*.38-.05*Rf,zM+z*.62*Rf*.38+.05*Rf,2);c.bar(FR,[mx+.1*mL,yT+14*s,zM+.62*Rf*.62],[mx+.1*mL,yM-.24*Rf,zM+.62*Rf*.62],26*s,26*s);},{sec:null});
-  B.p('pulley',c=>{c.pulley('castIron',rpM,-V.fw/2,V.fw,.05*Rf,{n:4});c.ring('steel',rpM*.62,.05*Rf,V.fw*.2,-V.fw*.62,0,0,'x');c.circ(-V.fw*.62,0,0,'-x',rpM*.42,3,rpM*.07);},{fr:'l',sec:null});
-  B.p('belts',c=>{for(let i=0;i<4;i++)c.belt('rubber',V.py,Ya-V.pz,V.Rw-V.fw*.86/4*.3,zM,yM,rpM-V.fw*.86/4*.3,V.xw-V.fw/2+V.fw*.07+V.fw*.86/4*(i+.2),V.fw*.86/4*.6,V.fw*.86/4*.62);},{sec:null});
-  /* ---------- one-piece cast frame ---------- */
-  const tw=Math.max(.9*Dc,95*s),xin0=xL+tw,xin1=xR-tw;
-  B.p('mBed',c=>{const z0=zBack,z1=zEnd;/* side walls with bearing housings and cored windows */
-    const wall=(x,ou)=>{const o=[[z0,yP+20*s],[z1-30*s,yP+20*s],[z1,yP+60*s],[z1,yT-60*s],[z1-60*s,yT],[zb1+20*s,yT],[zb1-10*s,yT-30*s],[zb1-10*s,Ya+hz+.15*Dc],[z0+30*s,Ya+hz+.15*Dc],[z0,Ya+hz-.2*Dc]];
-      c.ext(FR,o,'zy',x,tw,{holes:[hole(yC,Ya,.5*Dc,40),rrect(zb1+40*s,yBed-190*s,yC-.9*Dc-60*s,yBed-70*s,26*s).reverse()],bevel:5,seg:2});
-      const xo=ou<0?x:x+tw,ax=ou<0?'-x':'x';c.tr(xo,Ya,yC,()=>{c.ring(FR,1.25*Dc,.52*Dc,16*s,ou<0?-16*s:0,0,0,'x',{ch:4});c.ring('steel',.98*Dc,.36*Dc,10*s,ou<0?-26*s:16*s,0,0,'x',{ch:2});c.hcirc(ou<0?-26*s:26*s,0,0,ax,.8*Dc,8,.075*Dc);});
-      for(const z of[z0+.24*(z1-z0),z0+.62*(z1-z0)])c.b2(FR,Math.min(xo,xo+ou*12*s),Math.max(xo,xo+ou*12*s),yP+40*s,yT-60*s>yBed?yBed-20*s:yBed,z-12*s,z+12*s,3,2);};
-    wall(xL,-1);wall(xR-tw,1);
-    /* floor of the machine, cross walls, die seat, way beds */
-    c.b2(FR,xL+4,xR-4,yP,yBed-120*s,z0+4,z1-6*s,5,2);c.b2(FR,xin0-2,xin1+2,yBed-125*s,Ya-hz,z0+2,Z.Yf-16,3,2);c.b2(FR,xin0-2,xin1+2,yP,yT-30*s,z1-70*s,z1-4*s,4,2);
-    for(const q of[-1,1]){const x=bm+q*(rw/2+.05*Dc+.22*Dc);c.b2(FR,x-.22*Dc+(q>0?.02*Dc:-.4*Dc),x+.22*Dc+(q>0?.4*Dc:-.02*Dc),yBed-125*s,Ya-hz*.9,zCh0+30*s,yR0+Z.S,3,2);}
-    c.b2(FR,xin0-2,xin1+2,yT-26*s,yT-2,yC+.9*Dc,z1-20*s,3,2);
-    for(const x of[xL+60*s,xR-60*s])for(const z of[z0+80*s,(z0+z1)/2,z1-80*s])c.tr(x,0,z,()=>{c.pad(58*s);});
-    c.b2(AN,xL-10*s,xR+10*s,62*s,yP+22*s,z0-10*s,z1+10*s,6,2);});
-  B.p('mGib',c=>{for(const q of[-1,1]){const x=bm+q*(rw/2+.05*Dc+.012*Dc);c.b2('toolSteel',Math.min(x,x+q*.2*Dc),Math.max(x,x+q*.2*Dc),Ya-hz*.92,Ya+hz*.5,zCh0+24*s,yR0+Z.S,1.2);for(let i=0;i<7;i++)c.bolt(x+q*.11*Dc,Ya+hz*.5,lerp(zCh0+40*s,yR0+Z.S-20*s,i/6),'y',.06*Dc,'blk',.3);}});
-  /* deck over the slide with a bolted hatch, grease distributor, load monitor */
-  B.p('mDeck',c=>{c.b2(FR,xL+6*s,xR-6*s,yT-10*s,yT+8*s,zb1+24*s,yC+Dc,4,2);const x0=lerp(xL,xR,.46),x1=xR-50*s,z0=zb1+60*s,z1=yC-.2*Rf;c.b2(SK,x0,x1,yT+8*s,yT+20*s,z0,z1,4,2);for(const x of[x0+22*s,(x0+x1)/2,x1-22*s])for(const z of[z0+22*s,(z0+z1)/2,z1-22*s])c.hb(x,yT+20*s,z,'y',7*s);for(const x of[x0+110*s,x1-110*s]){c.pp('blk',[[x,yT+20*s,(z0+z1)/2-55*s],[x,yT+58*s,(z0+z1)/2-55*s],[x,yT+58*s,(z0+z1)/2+55*s],[x,yT+20*s,(z0+z1)/2+55*s]],7*s,18*s);}
-    c.tr(xR-150*s,yT+8*s,yC+.35*Rf,()=>{c.b2('blk',-70*s,70*s,0,40*s,-24*s,24*s,3);for(let i=0;i<8;i++){c.cyl('brass',5*s,16*s,(-56+i*16)*s,40*s,0,'y',{seg:6});c.pp('copper',[[(-56+i*16)*s,56*s,0],[(-56+i*16)*s,74*s,0],[(-56+i*16)*s,74*s,(-40-i*7)*s],[(-56+i*16)*s,-4*s,(-40-i*7)*s]],2.6*s,10*s);}});});
-  /* ---------- gear case, flywheel and belt guard on the back side ---------- */
-  B.p('gGuard',c=>{const yF=Ya-V.pz,x0=xO,x1=xL-30*s,g=26*s,rO=V.Rw+g,o=[[V.py+rO,96*s],...circPts(V.py,yF,rO,26,0,Math.PI/2+.25),...circPts(zM,yM,rpM+g*1.6,16,Math.PI/2+.25,Math.PI+.2),[Z.yC-V.Rg-g*1.2,Ya+120*s],[Z.yC-V.Rg-g*1.2,96*s]];
-    /* rim wall and outer face with two mesh windows */
-    c.ext(SK,o,'zy',x0,6*s,{holes:[hole(V.py,yF,.8*V.Rw,64),hole(zM,yM,rpM*.86,32)],bevel:1.2});
-    for(let i=0;i<o.length-1;i++){const a=o[i],b=o[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1)continue;c.push(0,(a[1]+b[1])/2,(a[0]+b[0])/2,-Math.atan2(b[1]-a[1],b[0]-a[0]),0,0);c.b2(SK,x0,x1,-3*s,3*s,-L/2-1.6*s,L/2+1.6*s,.8);c.pop();}
-    c.ring('paintSafeY',.8*V.Rw+14*s,.8*V.Rw-6*s,8*s,x0-5*s,yF,V.py,'x',{seg:80});c.hcirc(x0-5*s,yF,V.py,'-x',.8*V.Rw+4*s,14,5*s);for(let i=1;i<9;i++)c.ring('paintSafeY',.8*V.Rw*i/9+2*s,.8*V.Rw*i/9-2*s,3*s,x0-1*s,yF,V.py,'x',{seg:64,ch:.5});for(let i=0;i<8;i++){c.push(x0-2*s,yF,V.py,i*Math.PI/8,0,0);c.box('paintSafeY',4*s,1.6*V.Rw,5*s,0,0,0,1);c.pop();}
-    c.ring('paintSafeY',rpM*.86+8*s,rpM*.86-4*s,6*s,x0-4*s,yM,zM,'x');for(let i=1;i<4;i++)c.ring('paintSafeY',rpM*.86*i/4+2*s,rpM*.86*i/4-2*s,3*s,x0-1*s,yM,zM,'x',{ch:.5});
-    c.push(x0-1,lerp(96*s,yF-V.Rw,.35)+40*s,Z.yC-.15*Rf,0,-Math.PI/2,0);c.lab('sg_rot',0,0,1,150*s,90*s);c.pop();for(const z of[Z.yC-V.Rg+20*s,Z.yC+.1*Rf,V.py+rO-60*s])c.tr((x0+x1)/2,0,z,()=>{c.b2(AN,-60*s,60*s,0,14*s,-30*s,30*s,3);c.b2(AN,-14*s,14*s,14*s,98*s,-14*s,14*s,2);});},{sec:G});
-  /* ---------- plates on the operator side of the frame ---------- */
-  B.p('brand',c=>{const z=lerp(zb1,zEnd,.5);c.push(xR+1.2,yBed+.55*(yT-yBed)+30*s,z-.1*Rf,0,Math.PI/2,0);c.pop();
-    /* operator side: painted band with the machine name, service cover, plates */
-    c.push(xR,0,z,0,Math.PI/2,0);const w=(zEnd-zb1)*.8;c.box(SK,w,96*s,5*s,0,yT-62*s,2.5*s,2,2);c.logo(0,yT-62*s,5*s,Math.min(w*.8,300*s));
-    c.push(-w*.24,lerp(yP,yBed,.42)+6*s,0);c.panel(SK,w*.46,(yBed-yP)*.66,{inset:16*s,lv:[0,0,w*.3,(yBed-yP)*.36],r:5*s});c.pop();c.push(w*.27,lerp(yP,yBed,.42)+6*s,0);c.panel(SK,w*.42,(yBed-yP)*.66,{inset:16*s,r:5*s});c.lab('np_cf',-w*.08,40*s,5.2*s,120*s,78*s);c.lab('sg_crush',w*.1,42*s,5.2*s,96*s,58*s);c.lab('sg_ear',w*.1,-34*s,5.2*s,96*s,58*s);c.pop();c.pop();},{sec:G});
-  /* pipes and hoses: air for the clutch, oil to the bearings, hydraulic clamping */
-  B.p('piping',c=>{c.push(xR+4*s,yBed-20*s,zEnd-150*s,0,Math.PI/2,0);c.pop();c.push(xR+2,Ya-150*s,zEnd-90*s,0,Math.PI/2,0);c.frl(.72*s);c.pop();c.pp('k_blue',[[xR+28*s,Ya-128*s,zEnd-20*s],[xR+28*s,Ya-128*s,zEnd+30*s],[xR+28*s,yT+44*s,zEnd+30*s],[xL+20*s,yT+44*s,zEnd+30*s],[xL+20*s,yT+44*s,V.py]],6*s,30*s);
-    c.pp('rubber',[[xL+20*s,yT+44*s,V.py],[xL-40*s,yT+60*s,V.py],[xO+10*s,Ya-V.pz+.0*s,V.py]],8*s,70*s);for(let i=0;i<3;i++)c.pp('copper',[[xR-150*s+i*10*s,yT+6*s,yC+.2*Rf-i*8*s],[xR+16*s,yT+6*s-i*3*s,yC+.2*Rf-i*8*s],[xR+16*s,Ya+.9*Dc+i*6*s,yC+(-.3+.3*i)*Dc]],3*s,14*s);},{sec:G});
-  /* ---------- transfer: cam-driven carriage above the die face with one pair of spring-closed fingers per station ---------- */
-  {const arm=1.2*Dc,jt=.12*Dc,yH=Ya+1.25*Dc,zH=E+Z.gy,x0=Xs[0]-1.1*Dc,x1=Xs[NL]+Ps+.72*Dc,hw=Math.max(Z.gy+Z.jl+.9*Dc,1.32*Dc),hh=1.32*Dc,tk=.07*Dc;
-   B.p('tfHouse',c=>{c.b2(AN,x0,x1,yH+hh-tk,yH+hh,zH-hw/2,zH+hw/2,2,2);for(const q of[-1,1]){c.b2(AN,x0,x1,yH+.55*hh,yH+hh-tk,zH+q*(hw/2-tk/2)-tk/2,zH+q*(hw/2-tk/2)+tk/2,1);c.b2('steel',x0+tk,x1-tk,yH+.42*hh,yH+.53*hh,zH+q*(hw/2-.2*Dc)-.06*Dc,zH+q*(hw/2-.2*Dc)+.06*Dc,1);}for(const x of[x0+tk/2,x1-tk/2])c.b2(AN,x-tk/2,x+tk/2,yH,yH+hh-tk,zH-hw/2,zH+hw/2,1);
-     /* cam gearbox and servo at the operator end */
-     const xe=x1+.05*Dc;c.b2(FR,xe,xe+1.15*Dc,yH-.05*Dc,yH+hh+.3*Dc,zH-.62*Dc,zH+.62*Dc,4,3);c.b2(SK,xe+.12*Dc,xe+1.03*Dc,yH+hh+.3*Dc,yH+hh+.36*Dc,zH-.5*Dc,zH+.5*Dc,1.5);c.at(xe+.575*Dc,yH+hh+.36*Dc,zH,'y',()=>c.servo(1.9*Dc,.72*Dc));c.circ(xe+1.15*Dc,yH+.6*hh,zH,'x',.4*Dc,6,.055*Dc);c.cyl('steel',.3*Dc,.06*Dc,xe+1.15*Dc,yH+.6*hh,zH,'x');
-     for(const x of[Xs[NL]+Ps*.6,x0+.2*Dc,(x0+x1)/2-.25*Dc]){c.b2(FR,x,x+.5*Dc,yH+hh-1,yH+hh+.42*Dc,zH-.3*Dc,zb1+22*s,3,2);for(const z of[zH-.12*Dc,zH+.24*Dc])c.hb(x+.25*Dc,yH+hh+.42*Dc,z,'y',.08*Dc);}c.b2(FR,xL+tw*.4,xR-tw*.4,yH+hh-.25*Dc,yT-8*s,zb1-4*s,zb1+34*s,4,2);});
-   const finger=c=>{const yj=Math.max(.02*Dc,L+(keys.indexOf('trim')>0?.5*D.k:0)-(E+Z.gy)+.16*Dc+1.2);c.box('carbide',jt,Z.jl,.42*Dc,0,0,0,Math.min(1,.02*Dc),2);c.box('oilyTool',1.7*jt,.34*Dc,.5*Dc,0,yj,-.42*arm,1.2,2);c.bolt(.85*jt,yj,-.36*arm,'x',.05*Dc,'blk',.3);c.bolt(.85*jt,yj,-.5*arm,'x',.05*Dc,'blk',.3);
-     c.bar('oilyTool',[0,0,-.12*Dc],[0,0,-arm],.12*Dc,.17*Dc,1.4);c.cyl('blk',.15*Dc,.24*Dc,0,-.12*Dc,-arm,'y',{ch:1});c.cyl('steel',.07*Dc,.34*Dc,0,-.17*Dc,-arm,'y');const a=[0,-.08*Dc,-.42*arm],b=[0,-.55*Dc,-arm-.22*Dc];c.rod('steel',a,b,.025*Dc);const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];c.at(a[0],a[1],a[2],new THREE.Vector3(...d),()=>c.spring('zinc',Math.hypot(...d)*.96,.075*Dc,Math.max(.6,.015*Dc),10));c.cyl('zinc',.07*Dc,.05*Dc,b[0],b[1],b[2],'y',{seg:6});};
-   for(const j of[0,1])B.p('fg'+j,finger,{fr:'l'});for(let i=1;i<=NL;i++)for(const q of['a','b'])B.p('fp'+i+q,finger,{fr:'l'});
-   B.p('tfBar',c=>{const xa=Xs[1]-.62*Dc,xb=Xs[NL]+.62*Dc,y=arm+.2*Dc;c.push(0,0,0);c.b2('steel',xa,xb,E+Z.gy-.1*Dc,E+Z.gy+.1*Dc,-y-.09*Dc,-y+.07*Dc,1.4,2);for(let i=1;i<=NL;i++)for(const q of[-1,1])c.bolt(Xs[i]+q*.18*Dc,E+Z.gy,-y-.09*Dc,'-z',.05*Dc,'blk',.3);for(const x of[xa+.12*Dc,xb-.12*Dc])c.b2('brassGear',x-.1*Dc,x+.1*Dc,E+Z.gy-.13*Dc,E+Z.gy+.13*Dc,-y-.13*Dc,-y+.1*Dc,1);c.pop();},{fr:'l'});}
-  /* ---------- wire feed: four grooved rolls on horizontal shafts in a steel box, geared together at the front, driven from below ---------- */
-  const xw=Xs[0],FD=nfFeed(D,ps),{Rr,Rp:Rpt,Rd,zFr,dz,yd,zd:zdG}=FD,wR=Math.max(1.8*rS,.24*Dc),xg0=.62*Dc;
-  for(let j=0;j<4;j++)B.p('fr'+j,c=>{c.lathe('toolSteel',[[.3*Rr,-wR],[Rr*.97,-wR],[Rr,-.8*wR],[Rr,-.75*rS],[Rr-.2*rS,0],[Rr,.75*rS],[Rr,.8*wR],[Rr*.97,wR],[.3*Rr,wR],[.3*Rr,-wR]],0,0,0,'x',56);c.cyl('steel',.3*Rr,1.5*Dc,-.62*Dc,0,0,'x');c.gear('gearSteel',Rpt,FD.N,xg0,.17*Dc,.3*Rr,{web:0});c.cyl('steel',.46*Rr,.12*Dc,xg0+.17*Dc,0,0,'x',{ch:2});for(let i=0;i<3;i++){const a=i*2.094+.5;c.bolt(xg0+.29*Dc,.26*Rr*Math.cos(a),.26*Rr*Math.sin(a),'x',.06*Rr,'blk',0);}},{fr:'l',sec:null});
-  B.p('fr4',c=>{c.gear('gearSteel',Rd,FD.Nd,xg0,.17*Dc,.3*Rr,{web:0});c.cyl('steel',.62*Rd,.09*Dc,xg0+.17*Dc,0,0,'x',{ch:2});c.circ(xg0+.26*Dc,0,0,'x',.44*Rd,6,.05*Rr);c.circ(xg0+.26*Dc,0,0,'x',.18*Rd,4,.05*Rr);},{fr:'l',sec:null});
-  B.p('feedBox',c=>{const h1=Ya+1.95*(rS+Rr)+.15*Dc,h0=Ya-1.95*(rS+Rr),za=zFr-dz-Rr-.18*Dc,zb=zFr+dz+Rr+.18*Dc,win=[-1,1].map(q=>rrect(zFr+q*dz-.5*Rr,h1-.34*Rr,zFr+q*dz+.5*Rr,h1-.10*Rr,3).reverse());
-    for(const[a,b]of[[-.56,-.40],[.40,.56]])c.ext('toolSteel',[[za,h0],[zb,h0],[zb,h1],[za,h1]],'zy',xw+a*Dc,(b-a)*Dc,{holes:win,bevel:2,seg:2});c.b2('toolSteel',xw-.56*Dc,xw+.56*Dc,h1-2,h1+.2*Dc,za,zb,3,2);c.b2('toolSteel',xw-.42*Dc,xw+.42*Dc,h0,h0+.16*Dc,za,zb,2);for(const z of[za,zb-.1*Dc])for(const[a,b]of[[h0,Ya-rS-.3*Dc],[Ya+rS+.3*Dc,h1]])c.b2('toolSteel',xw-.42*Dc,xw+.42*Dc,a,b,z,z+.1*Dc,1.5);
-    for(const q of[-1,1]){const z=zFr+q*dz;for(const x of[-.3,.3]){c.cyl('steel',.07*Dc,.34*Dc,xw+x*Dc,h1+.2*Dc,z,'y');c.cyl('zinc',.13*Dc,.09*Dc,xw+x*Dc,h1+.26*Dc,z,'y',{seg:6,ch:1});}c.cyl('paintBMg',.24*Dc,.5*Dc,xw,h1+.2*Dc,z,'y',{ch:3});c.cyl('zinc',.06*Dc,.06*Dc,xw,h1+.7*Dc,z,'y',{seg:6});c.pp('hoseBlue',[[xw,h1+.74*Dc,z],[xw,h1+1.05*Dc,z],[xw-.9*Dc,h1+1.05*Dc,z],[xw-.9*Dc,Ya,z],[xw-.9*Dc,h0-.4*Dc,zFr]],.045*Dc,.25*Dc);}c.tr(xw,h1+.2*Dc,zFr,()=>c.eyeb(.2*Dc));
-    for(const z of[za-.02*Dc,zb-.16*Dc]){c.ring('brass',rS+.16*Dc,rS+.6,.18*Dc,xw,Ya,z,'z');}
-    /* red arm that carries the drive gear, servo behind */c.ext(FR,[...circPts(zdG,Ya+yd,.62*Rd,18,Math.PI*.9,Math.PI*2.1),...circPts(zFr+dz,Ya-rS-Rr,.55*Rr,12,-.1,Math.PI*.95)],'zy',xw+xg0+.30*Dc,.2*Dc,{bevel:2.4,seg:2});c.cyl('steel',.22*Rd,.08*Dc,xw+xg0+.5*Dc,Ya+yd,zdG,'x',{ch:1.5});c.b2(FR,xw-.5*Dc,xw+xg0+.5*Dc,Ya+yd-.95*Rd,Ya+yd-.62*Rd,zdG-.5*Rd,zdG+.5*Rd,3,2);
-    c.at(xw-.56*Dc,Ya+yd,zdG,'-x',()=>c.servo(2.4*Dc,1.0*Dc));c.cyl('steel',.16*Rd,1.2*Dc,xw-.58*Dc,Ya+yd,zdG,'x');},{sec:null});
-  B.p('feedLeg',c=>{const h0=Ya-1.95*(rS+Rr),z0=zFr-dz-Rr-.1*Dc,z1=zFr+dz+Rr+.1*Dc;c.b2(AN,xw-.8*Dc,xw+.8*Dc,20*s,150*s,z0-.1*Dc,z1+.1*Dc,5,2);c.b2(GN,xw-.56*Dc,xw+.36*Dc,150*s,h0+1,z0,z1,5,3);c.push(xw+.36*Dc,(150*s+h0)/2-20*s,(z0+z1)/2,0,Math.PI/2,0);c.panel(GN,(z1-z0)*.78,(h0-150*s)*.62,{n:1,r:4*s});c.pop();},{sec:null});
-  B.p('wguide',c=>{const a=zFr+dz+Rr+.3*Dc;c.ring('steel',rS+.09*Dc+1.2,rS+.4,y0-a-.2*Dc,xw,Ya,a,'z');for(const z of[a+.1*Dc,Math.min(zBack,y0)-.5*Dc])c.ring('blk',rS+.2*Dc,rS+.09*Dc+1.2,.2*Dc,xw,Ya,z,'z');},{sec:null});
-  /* ---------- wire line: motor-driven coil turntable, sheave arm, two-plane straightener ---------- */
-  {const x=xw,zc=Z.yW0-520*s,Rco=300*s,rw_=Math.max(rS,1.2),pt=2.06*rw_,nT=clamp(Math.round(.5*Rco/pt),8,30),yb=300*s;
-   B.p('payCoil',c=>{const P=[];for(let l=0;l<3;l++){const R=Rco-rw_-l*2.1*rw_,N=nT*30,Q=[];for(let i=0;i<=N;i++){const a=l*1.3+i/30*2*Math.PI;Q.push([R*Math.cos(a)+Math.sin(i*1.7)*.4,yb+rw_+pt*i/30,R*Math.sin(a)]);}c.wire('galv',Q,rw_,rw_>6?10:7);if(!l)P.push(Q[N]);}Z.coilEnd=P[0];for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;c.push(0,0,0,0,-a,0);c.b2('steel',Rco-3*2.1*rw_-6,Rco+3,yb-6,yb-2,-9,9,.6);c.b2('steel',Rco+1,Rco+3,yb-4,yb+pt*nT+rw_+3,-9,9,.4);c.pop();}},{fr:'d',sec:null});
-   B.p('payTable',c=>{/* turntable with four adjustable guide posts */c.cyl('paintSteelB',Rco*1.16,26*s,0,yb-32*s,0,'y',{seg:72,ch:4});c.cyl('steel',Rco*.5,14*s,0,yb-6*s,0,'y',{ch:3});for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;c.push(0,0,0,0,-a,0);c.b2('steel',Rco*.3,Rco*1.12,yb-6*s,yb-.5,-16*s,16*s,2);c.cyl('paintSafeY',15*s,pt*nT+190*s,Rco*.62-3*rw_,yb,0,'y',{ch:3});c.pop();}c.cyl('paintSafeY',Rco*.52-3*rw_,20*s,0,yb+pt*nT+170*s,0,'y',{seg:56});c.ring('paintSafeY',Rco*.68-3*rw_,Rco*.56-3*rw_,16*s,0,yb+pt*nT+150*s,0,'y',{seg:56});},{fr:'d',sec:null});
-   B.p('payStand',c=>{c.push(x,0,zc);c.b2(AN,-380*s,380*s,0,40*s,-300*s,300*s,5,2);c.cyl(GN,Rco*.62,yb-34*s-40*s,0,40*s,0,'y',{ch:5});c.ring('paintSteelB',Rco*.66,Rco*.5,24*s,0,yb-72*s,0,'y',{ch:3});c.tr(-300*s,150*s,0,()=>{c.at(0,0,0,'y',()=>{});c.b2(GN,-60*s,60*s,-110*s,20*s,-80*s,80*s,5,2);c.at(0,20*s,0,'y',()=>c.mot(240*s,150*s,{eye:0}));});for(const a of[-1,1])for(const b of[-1,1])c.hb(a*340*s,40*s,b*260*s,'y',10*s);c.pop();},{sec:null});
-   /* arm with three sheaves: the wire leaves the coil upward, loop-control arm with a limit switch */
-   const Ho=Ya+420*s,xa=x+1.62*Rco;
-   B.p('payArm',c=>{c.b2(GN,xa-46*s,xa+46*s,0,Ho+60*s,zc-46*s,zc+46*s,5,3);c.b2(GN,xa-120*s,xa+120*s,0,16*s,zc-120*s,zc+120*s,3);for(const a of[-1,1])for(const b of[-1,1]){c.hb(xa+a*95*s,16*s,zc+b*95*s,'y',9*s);}for(const a of[0,1,2,3]){c.push(xa,16*s,zc,0,a*Math.PI/2,0);c.ext(GN,[[46*s,0],[110*s,0],[46*s,130*s]],'xy',-4*s,8*s,{bevel:1});c.pop();}
-     c.b2(GN,x-30*s,xa,Ho+40*s,Ho+96*s,zc-26*s,zc+26*s,4,2);c.bar(GN,[xa,Ho-160*s,zc],[xa-190*s,Ho+44*s,zc],30*s,40*s);for(const q of[-1,1])c.ext('steel',[...circPts(zc,Ho,34*s,10,Math.PI,2*Math.PI),[zc+20*s,Ho+44*s],[zc-20*s,Ho+44*s]],'zy',x+q*22*s-3*s,6*s,{bevel:1});c.tr(xa,Ho+60*s,zc,()=>c.sig(.8*s,120));},{sec:null});
-   B.p('paySheave',c=>{c.lathe('paintSignal',[[16*s,-14*s],[62*s,-14*s],[62*s,-10*s],[62*s-Math.min(8*s,rS*1.2),0],[62*s,10*s],[62*s,14*s],[16*s,14*s],[16*s,-14*s]],0,0,0,'x',56);c.cyl('steel',14*s,60*s,-30*s,0,0,'x');c.circ(14*s,0,0,'x',40*s,5,5*s);},{fr:'d',sec:null});
-   B.g('payWire',mergeGeos([rodBetween([x,Ya,Z.yW0+1],[x,Ya+5,Z.yW0-40*s],rS,10),rodBetween([x,Ya+5,Z.yW0-40*s],[x,Ho+56*s,zc+44*s],rS,10),rodBetween([x,Ho+56*s,zc+44*s],[x,Ho+62*s,zc],rS,10),rodBetween([x,Ho+62*s,zc],[x+Z.coilEnd[0],Z.coilEnd[1],zc+Z.coilEnd[2]],rS,10)]),'body',{w:1,sec:null});
-   /* straightener: five rolls flat, five upright, screw adjustment on every second roll */
-   const zd=Z.yW0+302*s,q1=zd-252*s+46*s,q2=zd+52*s+46*s,rq=46*s,lv=(c,ax,m)=>{c.at(0,0,0,ax,()=>{c.lathe('gearSteel',[[12*s,-13*s],[rq,-13*s],[rq,-9*s],[rq*.84,-2*s],[rq*.84,2*s],[rq,9*s],[rq,13*s],[12*s,13*s],[12*s,-13*s]],0,0,0,'x',44);c.cyl('blk',12*s,40*s,-22*s,0,0,'x');c.cyl('zinc',17*s,8*s,14*s,0,0,'x',{seg:6});c.circ(13*s,0,0,'x',rq*.6,4,3.4*s);});};
-   for(let k=0;k<5;k++){B.p('srA'+k,c=>lv(c,'y'),{fr:'d',sec:null});B.p('srB'+k,c=>lv(c,'x'),{fr:'d',sec:null});}
-   B.p('descaler',c=>{c.b2(AN,x-120*s,x+120*s,Ya-46*s,Ya-26*s,q1-50*s,q1+250*s,4,2);c.b2(AN,x-46*s,x-26*s,Ya-120*s,Ya+120*s,q2-50*s,q2+250*s,4,2);for(let k=0;k<5;k++){const q=k%2?1:-1;if(q>0){c.b2('steel',x+(rS+rq*.84)-16*s,x+110*s,Ya-26*s,Ya-14*s,q1+k*50*s-13*s,q1+k*50*s+13*s,1);c.rod('steel',[x+110*s,Ya-20*s,q1+k*50*s],[x+160*s,Ya-20*s,q1+k*50*s],6*s);c.cyl('blk',13*s,14*s,x+156*s,Ya-20*s,q1+k*50*s,'x',{ch:2});
-         c.b2('steel',x-26*s,x-14*s,Ya+(rS+rq*.84)-16*s,Ya+110*s,q2+k*50*s-13*s,q2+k*50*s+13*s,1);c.rod('steel',[x-20*s,Ya+110*s,q2+k*50*s],[x-20*s,Ya+160*s,q2+k*50*s],6*s);c.cyl('blk',13*s,14*s,x-20*s,Ya+156*s,q2+k*50*s,'y',{ch:2});}}
-     c.b2(GN,x-90*s,x+60*s,Ya-160*s,Ya-120*s,q1-60*s,q2+260*s,4,2);/* pedestal: black base, green body with a round-edged top, switch and slots */{const za=q1-90*s,zb=q2+290*s,xa=x-190*s,xb=x+190*s;c.b2(AN,xa-6*s,xb+6*s,26*s,.30*Ya,za-6*s,zb+6*s,6,2);c.b2(GN,xa,xb,.30*Ya,Ya-160*s,za,zb,22*s,4);c.rod('steel',[xb+14*s,Ya-150*s,za+40*s],[xb+14*s,Ya-150*s,zb-40*s],13*s);for(const z of[za+90*s,(za+zb)/2,zb-90*s])c.rod('blk',[xb-10*s,Ya-172*s,z],[xb+14*s,Ya-150*s,z],8*s);c.push(xb,.30*Ya+(Ya*.7-160*s)*.52,lerp(za,zb,.62),0,Math.PI/2,0);c.logo(0,0,0,Math.min(250*s,(zb-za)*.42));c.pop();c.push(xb,.30*Ya+(Ya*.7-160*s)*.5,zb-90*s,0,Math.PI/2,0);c.b2('k_blk',-22*s,22*s,-42*s,42*s,0,6*s,3,2);c.cyl('k_green',10*s,9*s,0,18*s,6*s,'z');c.cyl('k_redBtn',10*s,9*s,0,-18*s,6*s,'z');c.pop();for(let i=0;i<7;i++)c.b2('hole',xb,xb+.8*s,.30*Ya+60*s+i*22*s,.30*Ya+66*s+i*22*s,za+50*s,za+170*s,.2);for(const a of[xa+40*s,xb-40*s])for(const z of[za+50*s,zb-50*s])c.tr(a,0,z,()=>c.pad(34*s));}for(const z of[q1-30*s,q1+230*s])c.b2(GN,x-20*s,x+20*s,Ya-122*s,Ya-46*s,z-10*s,z+10*s,2);
-     for(const z of[q1-70*s,q2-66*s,q2+262*s]){c.ring('brass',rS+12*s,rS+1.2,20*s,x,Ya,z,'z');c.b2('steel',x-8*s,x+8*s,Ya-122*s,Ya-rS-10*s,z+3*s,z+17*s,1);}},{sec:null});
-   Z.wl={x,zc,Ho,q1,q2,rq};}
-  /* ---------- operator side: conveyor, console on a swivel arm, platform, oil unit, cabinet ---------- */
-  {const zc=(Z.Yf+2+Z.zCv1)/2,wz=Z.zCv1-Z.Yf-2,yb=yBelt;
-   B.p('convBelt',c=>{c.ext('rubber',loopPts(xCv0+22,yb-24,22,xCv1-22,yb-24,22,2).map(q=>q),'xy',zc-wz/2,wz,{holes:[loopPts(xCv0+22,yb-24,22,xCv1-22,yb-24,22,0).reverse()],bevel:.4});},{sec:null});
-   B.p('conv',c=>{for(const q of[-1,1]){c.b2('alu',xCv0-6,xCv1+6,yb-46,yb+22,zc+q*(wz/2+7)-5,zc+q*(wz/2+7)+5,1.2);c.b2('hole',xCv0+4,xCv1-4,yb-14,yb-8,zc+q*(wz/2+12.2)-.3,zc+q*(wz/2+12.2)+.3,.1);for(const x of[xCv0+22,xCv1-22]){c.cyl('blk',12,8,x,yb-24,zc+q*(wz/2+12),q>0?'z':'-z',{ch:1});c.bolt(x,yb-24,zc+q*(wz/2+20),q>0?'z':'-z',5);}}for(const x of[xCv0+22,xCv1-22])c.cyl('steel',21,wz,x,yb-24,zc-wz/2,'z');
-     c.tr(xCv1-60,yb-62,zc+wz/2+40,()=>{c.gbox(62,'paintMotorB');c.at(0,-36,0,'-y',()=>c.mot(170,96,{eye:0}));});const xl=Math.min(xCv1-70,xCv1-60);c.b2('alu',xl-20,xl+20,14,yb-46,zc-wz/2-20,zc-wz/2+20,2);c.b2('alu',xl-20,xl+20,14,yb-46,zc+wz/2-6,zc+wz/2+34,2);c.b2(AN,xl-90,xl+90,0,14,zc-wz/2-60,zc+wz/2+74,3);
-     /* photo eye that counts the blanks */c.b2('blk',xCv1-18,xCv1-6,yb+22,yb+58,zc+wz/2+2,zc+wz/2+14,1);c.cyl('ledRed',2.4,1,xCv1-12,yb+48,zc+wz/2+1,'-z');},{sec:null});
-   exitTableItems('xt_',Z.xb,Z.yB,Z.Bs.bw+300,Z.Bs.bd+300,Z.yTb,0).forEach(m=>{cfW(m.geo);B.items.push(m);});const xb=exitBasketItem('x',Z.Bs,Z.xb,Z.yTb,Z.yB);cfW(xb.geo);B.items.push(xb);}
-  const x1c=xF+46*s;
-  B.p('panel',c=>{const zq=zb1-60*s,yq=yBed+.62*(yT-yBed);c.b2(FR,xR-6*s,x1c-2,yq-26*s,yq+26*s,zq-20*s,zq+20*s,3,2);c.push(x1c,yq,zq,0,Math.PI/2,0);c.b2('paintPebble',-112*s,112*s,-62*s,62*s,0,46*s,6*s,3);c.b2('k_blk',-104*s,104*s,-54*s,54*s,45*s,47.4*s,3*s,2);
-    ['k_redBtn','k_green','k_yellow','k_redBtn','E','k_blk','k_blk','k_key'].forEach((m,i)=>{const x=(-75+50*(i%4))*s,y=(i<4?26:-24)*s,z=47.4*s;c.ring('k_chrome',17*s,12.5*s,5*s,x,y,z,'z',{ch:1});if(m==='E'){c.lathe('k_red',[[0,0],[13*s,0],[13*s,9*s],[22*s,11*s],[21*s,18*s],[0,22*s]],x,y,z,'z',32);}else c.cyl(m,12*s,9*s,x,y,z,'z',{ch:1.6*s});c.b2('paintSnow',x-17*s,x+17*s,y-24*s,y-19*s,z-.2,z+.4,.1);});c.pop();},{sec:G});
-  {const xp0=x1c+16*s,Wp=430*s,xp1=xp0+Wp,zp0=Math.max(zb1+90*s,Z.yB+(Z.Bs.bd+300)/2+60*s),zp1=zp0+620*s,yp=clamp(yBed-430*s,320,560);
-   B.p('platform',c=>{c.tr((xp0+xp1)/2,yp,(zp0+zp1)/2,()=>c.grate(Wp,zp1-zp0));c.frame(AN,xp0,xp1,0,yp-36,zp0,zp1,50*s,{lift:110*s});c.push(xp1,0,(zp0+zp1)/2,0,Math.PI,0);c.push(-3*220*s,0,0);c.stair(yp,3,zp1-zp0-50*s,{run:220*s,h:860*s});c.pop();c.pop();c.push(0,yp,0);c.hrail([[xp1-20*s,0,zp1-24*s],[xp0+24*s,0,zp1-24*s]],{h:960*s,r:17*s});c.hrail([[xp1-20*s,0,zp0+24*s],[xp0+24*s,0,zp0+24*s]],{h:960*s,r:17*s});c.pop();},{sec:null});
-   /* forming-oil unit: tank, coalescer band, pump, filter housing with gauge */
-   B.p('oilUnit',c=>{c.push(xF-260*s,0,zE+470*s);c.b2(GN,-360*s,360*s,60*s,430*s,-250*s,250*s,8,3);c.b2(AN,-340*s,340*s,0,62*s,-230*s,230*s,4);c.b2(SK,-366*s,366*s,430*s,446*s,-256*s,256*s,3);c.tr(-200*s,446*s,-60*s,()=>c.at(0,150*s,0,'y',()=>c.mot(260*s,170*s,{eye:0})));c.cyl('castIron',80*s,150*s,-200*s,446*s,-60*s,'y',{ch:4});
-     c.cyl('paintSignal',74*s,340*s,60*s,480*s,-80*s,'y',{ch:14*s});c.ring('steel',88*s,60*s,24*s,60*s,790*s,-80*s,'y');c.hcirc(60*s,814*s,-80*s,'y',74*s,8,7*s);c.tr(60*s,700*s,-4*s,()=>c.gauge(0,0,0,70*s,'z'));c.pp('steel',[[-120*s,520*s,-60*s],[60*s-74*s,520*s,-80*s]],20*s);c.pp('steel',[[60*s,824*s,-80*s],[60*s,900*s,-80*s],[-60*s,900*s,-80*s],[-60*s,900*s,-430*s],[-60*s,700*s,-480*s]],22*s,60*s);c.flange('steel',60*s,860*s,-80*s,'y',16*s);
-     c.b2(SK,170*s,340*s,446*s,560*s,-200*s,200*s,6,2);c.tr(255*s,560*s,0,()=>c.grate(150*s,380*s,{p:26}));c.tr(150*s,250*s,250*s,()=>{c.b2('alu',-16*s,16*s,-90*s,90*s,0,10*s,2);c.b2('oil',-8*s,8*s,-70*s,30*s,8*s,14*s,2);});c.lab('sg_slip',-120*s,320*s,251*s,130*s,78*s);c.lab('sg_flowo',-120*s,220*s,251*s,120*s,28*s);c.valve(-360*s+30*s,120*s,262*s,9*s);c.pop();},{sec:null});
-   B.p('eCab',c=>{c.push(xO+40*s+430*s,0,zE+330*s,0,0,0);{const W=760*s,H=1450*s,z=180*s;c.b2('paintNFd',-W/2,W/2,70*s,H,-z,z,7*s,3);for(const x of[-W/2+50*s,W/2-50*s])c.b2(AN,x-30*s,x+30*s,0,72*s,-z+20*s,z-20*s,4);c.b2('paintNFd',-W/2-6*s,W/2+6*s,H,H+16*s,-z-6*s,z+6*s,4,2);for(const x of[-W*.38,W*.38])c.tr(x,H+16*s,0,()=>c.eyeb(20*s));
-     c.push(0,(70*s+H-250*s)/2,z);c.door(W-40*s,H-250*s-90*s,{mat:'paintNFd',hinge:'r',vent:[0,-(H-340*s)*.36,W*.5,(H-340*s)*.14]});c.b2('k_blk',-W*.40,-W*.40+76*s,-10*s,92*s,8*s,14*s,3);c.cyl('k_plasticGrey',26*s,14*s,-W*.40+38*s,40*s,14*s,'z',{ch:2});c.b2('k_red',-W*.40+33*s,-W*.40+43*s,18*s,62*s,28*s,36*s,2);c.lab('sg_volt',W*.18,(H-340*s)*.18,12*s,120*s,72*s);c.logo(0,(H-340*s)*.36,9*s,W*.46);c.pop();
-     /* meters, lamps, counter */c.b2('paintNFd',-W/2+22*s,W/2-22*s,H-230*s,H-40*s,z-2,z+6*s,3,2);for(const x of[-.36,-.18]){c.b2('k_blk',x*W-54*s,x*W+54*s,H-190*s,H-82*s,z+6*s,z+14*s,3,2);c.b2('paintSnow',x*W-46*s,x*W+46*s,H-182*s,H-90*s,z+14*s,z+15*s,1);c.push(x*W,H-170*s,z+15.4*s,0,0,.5);c.b2('blk',-1.4*s,1.4*s,0,66*s,0,.8,.1);c.pop();for(let i=0;i<7;i++){c.push(x*W,H-172*s,z+15.3*s,0,0,.9-i*.3);c.b2('blk',-.9*s,.9*s,60*s,72*s,0,.5,.1);c.pop();}}
-     ['k_key','k_lampR','k_lampY','k_lampG'].forEach((m,i)=>{const x=(-.02+.085*i)*W;c.ring('k_chrome',18*s,13*s,6*s,x,H-136*s,z+6*s,'z',{ch:1});c.cyl(m,13*s,12*s,x,H-136*s,z+6*s,'z',{ch:3*s});});c.b2('k_blk',W*.33,W*.45,H-182*s,H-94*s,z+6*s,z+13*s,3,2);c.b2('blackPlastic',W*.345,W*.435,H-130*s,H-104*s,z+13*s,z+13.6*s,.5);}c.pop();c.push(xO+470*s,1500*s,zE+330*s);c.pop();c.push(xO+470*s,0,zE+150*s,0,-Math.PI/2,0);c.pop();c.pp('k_cable',[[xO+300*s,1500*s-60*s,zE+140*s],[xO+300*s,1540*s,zE+110*s],[xO+300*s,yT-100*s,zE+20*s],[xO+300*s,yT-100*s,zEnd]],20*s,60*s);},{sec:null});}
-  /* part of the tooling set shown on the control */
-  {const w=100*s,g=new THREE.PlaneGeometry(w,w*.4);g.rotateY(Math.PI/2);g.translate(xR+6.4*s,yT-62*s,lerp(zb1,zEnd,.5)-.39*(zEnd-zb1)+0*s);g.translate(0,-150*s,60*s);B.g('cf_disp',g,'disp-cf_',{w:1,sec:G});B.p('dispF',c=>{c.push(xR,yT-212*s,lerp(zb1,zEnd,.5)-.39*(zEnd-zb1)+60*s,0,Math.PI/2,0);c.box('blackPlastic',w+18*s,w*.4+18*s,5*s,0,0,2.5*s,2);c.pop();},{sec:G});}
-  /* ---------- covers: green sheet steel on a black oil pan, drawn only when the machine is shown closed ---------- */
-  {const x0=xL-30*s,x1=x1c,cY=.29*Ya,hx0=xO-36*s,hx1=mx+mL+46*s,yR=yT+94*s,yH=yM+.44*Rf+60*s,zH0=zM-.31*Rf-54*s,zH1=zE+12*s,zD=zb1,yF=Ya+70*s,sl=[[y0-.3*Dc,yR-22*s],[zc0,yF]],bx=x1+140*s,bz0=zc0+30*s,bz1=zD-46*s,yB_=yBelt+150*s,G2={sec:null},hL=zH1+16*s-zH0,hh=yH-cY,Lz_=zH1-zD;
-   B.p('cv_drv',c=>{c.ext(GN,[[zD,cY],[zH1,cY],[zH1,yR],[zD,yR]],'zy',x0,x1-x0,{bevel:9*s,seg:3});
-     /* raised hood over flywheel and motor, chamfered shoulders */c.ext(GN,[[zH0,cY],[zH1+16*s,cY],[zH1+16*s,yH-.30*hh],[zH1+16*s-.20*hL,yH],[zH0+.12*hL,yH],[zH0,yH-.16*hh]],'zy',hx0,hx1-hx0,{bevel:9*s,seg:3});
-     /* back of the hood: round red window, door, plate */const zw=V.py,yw=Ya-V.pz-.1*Rf;c.push(hx0,0,0,0,-Math.PI/2,0);c.ring('k_zinc',.30*Rf,.25*Rf,9*s,zw,yw,0,'z',{seg:64,ch:2});c.cyl('paintSafetyRed',.25*Rf,3*s,zw,yw,0,'z',{seg:64});c.cyl('lens',.25*Rf,2*s,zw,yw,4*s,'z',{seg:64});
-      for(const y of[cY+90*s,cY+hh*.42,cY+hh*.62])for(const q of[zH0+70*s,zH1-60*s])c.b2('blk',q-9*s,q+9*s,y,y+64*s,0,6*s,2);c.b2('hole',(zH0+zH1)/2-1*s,(zH0+zH1)/2+1*s,cY+12*s,yH-.34*hh,0,.7,.1);c.logo(zH0+.26*hL,cY+hh*.55,0,.36*hL);c.lab('sg_rot',zw,yw-.42*Rf,.8,120*s,72*s);for(let i=0;i<9;i++)c.b2('hole',zH0+.12*hL,zH0+.36*hL,cY+50*s+i*24*s,cY+58*s+i*24*s,0,.7,.1);c.pop();
-     /* operator side: double door, logo */c.push(x1,0,0,0,Math.PI/2,0);const w=(Lz_-120*s)/2,h=yR-cY-150*s;for(const q of[-1,1]){c.push(-(zD+zH1)/2+q*(w/2+4*s),cY+40*s+h/2,0);c.door(w,h,{mat:GN,hinge:q>0?'r':'l',latch:1,vent:q>0?[0,-h*.3,w*.5,h*.2]:0});if(q<0)c.lab('sg_crush',0,h*.28,11,120*s,72*s);c.pop();}c.pop();c.push(hx1,(yR+yH)/2+4*s,lerp(zH0,zH1,.48),0,Math.PI/2,0);c.logo(0,0,0,Math.min(.5*hL,(yH-yR)*2.6));c.pop();
-     /* end face */c.push(lerp(x0,x1,.62),lerp(cY,yR,.55),zH1);c.door((x1-x0)*.56,(yR-cY)*.8,{mat:GN,hinge:'r',latch:1});c.logo(0,(yR-cY)*.16,10*s,(x1-x0)*.36);c.pop();
-     /* roof: sliding hatch, lifting eyes, beacon */c.b2(GN,lerp(x0,x1,.42),x1-50*s,yR-1,yR+10*s,zD+60*s,zH1-80*s,4,2);c.pp('k_zinc',[[x1-90*s,yR+8*s,zD+.4*Lz_],[x1-90*s,yR+44*s,zD+.4*Lz_],[x1-90*s,yR+44*s,zD+.6*Lz_],[x1-90*s,yR+8*s,zD+.6*Lz_]],8*s,20*s);for(const z of[zD+36*s,zH1-40*s])c.tr(x1-34*s,yR,z,()=>c.eyeb(22*s));
-     c.cyl('k_plastic',30*s,16*s,x1-150*s,yR,zD+30*s,'y',{ch:3});c.cyl('k_lampR',26*s,66*s,x1-150*s,yR+16*s,zD+30*s,'y',{ch:9*s});},G2);
-   B.p('cv_tool',c=>{c.ext(GN,[[zc0,cY],[zD+4,cY],[zD+4,yR-22*s],sl[0],sl[1]],'zy',x0,x1-x0,{bevel:8*s,seg:3});
-     /* hatch with a clear grid in the sloping front */{const dy=sl[0][1]-sl[1][1],dz_=sl[0][0]-sl[1][0],L_=Math.hypot(dy,dz_),a=Math.atan2(dz_,dy);c.push((x0+x1)/2,(sl[0][1]+sl[1][1])/2,(sl[0][0]+sl[1][0])/2,0,Math.PI,0);c.push(0,0,0,-a,0,0);const W=(x1-x0)*.76,H=L_*.68;c.b2(GN,-W/2,W/2,-H/2,H/2,0,12*s,4,2);const nx=6,ny=2,cw=(W-60*s)/nx,ch=(H-60*s)/ny;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=-W/2+30*s+(i+.5)*cw,y=-H/2+30*s+(j+.5)*ch;c.b2('blk',x-cw/2+8*s,x+cw/2-8*s,y-ch/2+8*s,y+ch/2-8*s,11*s,12.6*s,4*s,2);c.b2('lens',x-cw/2+8*s,x+cw/2-8*s,y-ch/2+8*s,y+ch/2-8*s,12.4*s,13.6*s,4*s,2);}c.pp('k_blk',[[-90*s,-H/2+16*s,12*s],[-90*s,-H/2+16*s,44*s],[90*s,-H/2+16*s,44*s],[90*s,-H/2+16*s,12*s]],7*s,16*s);c.pop();c.pop();}
-     /* wire port */c.ring('blk',.62*Dc+rS,.34*Dc+rS,16*s,Xs[0],Ya,zc0-14*s,'z',{ch:3,seg:48});c.cyl('hole',.34*Dc+rS,1,Xs[0],Ya,zc0-1,'z');c.push(lerp(Xs[1],x1,.5),lerp(cY,yF,.52),zc0,0,Math.PI,0);c.logo(0,0,0,(x1-x0)*.46);c.pop();
-     /* front box over the outlet, sloping toward the wire end */c.ext(GN,[[bz0,cY],[bz1,cY],[bz1,yB_],[lerp(bz0,bz1,.34),yB_],[bz0,cY+.42*(yB_-cY)]],'zy',x1-4,bx-x1+4,{bevel:8*s,seg:3});c.pp('k_zinc',[[x1+70*s,yB_-2,lerp(bz0,bz1,.5)],[x1+70*s,yB_+34*s,lerp(bz0,bz1,.5)],[x1+70*s,yB_+34*s,lerp(bz0,bz1,.74)],[x1+70*s,yB_-2,lerp(bz0,bz1,.74)]],7*s,16*s);
-     {const zc=(Z.Yf+2+Z.zCv1)/2,wz=Z.zCv1-Z.Yf+34*s;c.b2('blk',bx-1,bx+3*s,yBelt-64*s,yBelt+66*s,zc-wz/2-14*s,zc+wz/2+14*s,4*s,2);c.b2('hole',bx+2*s,bx+3.6*s,yBelt-54*s,yBelt+56*s,zc-wz/2-6*s,zc+wz/2+6*s,3*s,2);}},G2);
-   B.p('cv_pan',c=>{const e=26*s;c.b2('k_blk',x0-e,x1+e,46*s,cY+2,zc0-e,zH1+e,5*s,2);c.b2('k_blk',hx0-e,x0,46*s,cY+2,zH0-e,zH1+e+10*s,5*s,2);c.b2('k_blk',x1,bx+e,46*s,cY+2,bz0-e,bz1+e,5*s,2);for(const[a,b,z0,z1]of[[x0-e-4*s,x1+e+4*s,zc0-e-4*s,zH1+e+4*s]])for(const z of[z0,z1-10*s])c.b2('k_blk',a,b,cY-10*s,cY+10*s,z,z+10*s,2);
-     for(const x of[x0+60*s,x1-60*s])for(const z of[zc0+70*s,(zc0+zH1)/2,zH1-70*s])c.tr(x,0,z,()=>c.pad(48*s));for(const z of[zH0+60*s,zH1-60*s])c.tr(hx0+60*s,0,z,()=>c.pad(48*s));
-     /* slugs punched out at the last station: black chute and perforated tray */const zq=lerp(bz0,bz1,.24);c.ext('blk',[...circPts(zq,cY+.12*Ya,52*s,16,0,Math.PI),[zq-52*s,cY+16*s],[zq+52*s,cY+16*s]],'zy',bx-1,4*s,{bevel:.6});c.push(bx+58*s,cY+26*s,zq,0,0,-.5);c.b2('k_blk',-70*s,70*s,-3*s,0,-44*s,44*s,1);for(const q of[-1,1])c.b2('k_blk',-70*s,70*s,-3*s,40*s,q*44*s-1.5*s,q*44*s+1.5*s,1);c.pop();
-     const tx=bx+130*s,tw_=230*s,th=170*s;c.b2('k_blk',tx-tw_/2,tx+tw_/2,30*s,36*s,zq-150*s,zq+150*s,2);for(const q of[-1,1]){c.b2('k_blk',tx+q*tw_/2-3*s,tx+q*tw_/2+3*s,30*s,30*s+th,zq-150*s,zq+150*s,1.5);c.b2('k_blk',tx-tw_/2,tx+tw_/2,30*s,30*s+th,zq+q*150*s-3*s,zq+q*150*s+3*s,1.5);}for(let i=0;i<9;i++)for(let j=0;j<4;j++)c.cyl('hole',5*s,.6,tx+tw_/2+3*s,62*s+j*34*s,zq-128*s+i*32*s,'x',{seg:10});},G2);}
-  return B.items;
-};
-/* the wire feed: roll radius, gear radius, drive gear, place along the wire (world z) */
-function nfFeed(D,ps){const Z=cfLayout(D,ps),K=cfKoCam(D,ps),s=Z.sM,Dc=Z.Dc,rS=Z.rS,Rr=Math.max(3.2*rS,.62*Dc),Rp=Rr+rS,Rd=1.25*Rr,N=32,Nd=Math.max(20,Math.round(N*Rd/Rp)),dz=1.18*Rp,zA=Z.zBack-60*s,zc0=Math.min(zA,K.yc-K.rb-K.E-.12*Dc-.95*Dc)-10*s,zFr=zc0-60*s-dz-Rr;return{Rr,Rp,Rd,N,Nd,dz,zc0,zFr,yd:-Rp-(Rp+Rd)*Math.cos(.55),zd:zFr+dz+(Rp+Rd)*Math.sin(.55)*-1};}
-/* extra motion: coil, sheave and straightener turn with the wire that is drawn off, motor pulley with the flywheel */
-function cfMore(P,D,ps,fed){const Z=cfLayout(D,ps),V=cfDrive(ps),s=Z.sM,x=Z.Xs[0],zc=Z.yW0-520*s,rq=46*s,zd=Z.yW0+302*s,q1=zd-206*s,q2=zd+98*s,yT=CF_YA+Z.hTop,k=rq*.84,f=(P.fly||{}).rx||0;
-  P.payCoil={x,y:zc,z:CF_YA,ry:0,rz:0};P.payTable={x,y:zc,z:CF_YA};P.paySheave={x,y:zc,z:-420*s,rx:fed/(56*s)};
-  for(let i=0;i<5;i++){const g=i%2?1:-1,d=Z.rS+k;P['srA'+i]={x:x+g*d,y:q1+i*50*s,z:0,rz:-g*fed/k};P['srB'+i]={x,y:q2+i*50*s,z:-g*d,rx:-g*fed/k};}
-  P.pulley={x:V.xw,y:Z.yC-.62*Z.Rf,z:-(yT+.38*Z.Rf-CF_YA),rx:f*V.Rw/(.17*Z.Rf)};P.payCoil.rz=P.payTable.rz=-fed/(300*s);
-  {const F=nfFeed(D,ps),X=Z.Xs[0],h=Z.rS+F.Rr,a=fed/F.Rr,g=Math.PI/F.N;[[-1,1],[1,1],[-1,-1],[1,-1]].forEach((q,i)=>{P['fr'+i]={x:X,y:F.zFr+q[0]*F.dz,z:-q[1]*h,rx:-q[1]*a+(q[1]>0?0:g)};});P.fr4={x:X,y:F.zd,z:-F.yd,rx:-a*F.Rp/F.Rd};}
-  P.cv_drv=P.cv_tool=P.cv_pan={vis:false};return P;}
-{const p0=EQ_POSES.cf,p1=cfPosesProd,fedOf=(q,D,ps)=>{const Z=cfLayout(D,ps);return(q.P.fr1&&q.P.fr1.rz||0)*Math.max(2.2*Z.rS,.18*Z.Dc);};
- EQ_POSES.cf=(k,D,ps,M,p)=>{const q=p0(k,D,ps,M,p);cfMore(q.P,D,ps,fedOf(q,D,ps));return q;};cfPosesProd=function(k,D,ps,M,p){const q=p1(k,D,ps,M,p);cfMore(q.P,D,ps,fedOf(q,D,ps));return q;};}
 
 /* =====================================================================
    SIX-DIE BOLT PART FORMER (from "six-die-bolt-part-former.html", 23 mm size of the dealer catalogue): orange cast frame, geared flywheel drive, two-throw crankshaft, slide with six punches and tall
@@ -9900,8 +9492,8 @@ const {Vector4:je,Vector3:k,Plane:kn,DataTexture:Ys,RGBAFormat:pi,RepeatWrapping
 return function(PP){let RP,BL,RL;const od=(o,g)=>{for(const q in g)Object.defineProperty(o,q,{get:g[q],enumerable:true});};
 var fa={};od(fa,{AF:()=>Jr,CL:()=>Zr,CR:()=>Us,CUT:()=>Su,CX:()=>Rc,FEED:()=>xp,GRIP:()=>ra,HH:()=>Gn,KO:()=>ir,L0:()=>In,LIFT:()=>oa,LS:()=>Qe,LT:()=>Qn,NST:()=>yv,PEAK:()=>wi,PITCH:()=>Fs,PKO:()=>Mp,R:()=>Ui,RH:()=>$i,SL0:()=>bp,ST:()=>Ti,T1:()=>mi,TA:()=>us,THR:()=>Di,TR:()=>bu,V:()=>or,VH:()=>sr,VS:()=>vp,WPX:()=>Cc,carry:()=>Ni,cutter:()=>fs,dieAdv:()=>wp,feed:()=>ps,grip:()=>Kr,koF:()=>rr,lift:()=>Os,load:()=>da,mod:()=>Tu,piece:()=>ar,pin:()=>Eu,pko:()=>$r,point:()=>Ev,pushContact:()=>bv,quillFinger:()=>Au,r0:()=>ce,railStep:()=>Tv,roll:()=>wv,rt:()=>vn,seg:()=>yn,shape:()=>Fi,slideX:()=>Sp,thrAng:()=>wu,total:()=>Ic,wristX:()=>Pc,zst:()=>bi});var ds=Math.PI,ha=ds/180,Fs=1.3,yv=6,us=11,bi=i=>(3.5-i)*Fs,Us=1.5,Zr=8.8,Rc=-17.8,Cc=Rc+Us+Zr,aa=(i,t=0,e=1)=>i<t?t:i>e?e:i,Mv=i=>(i=aa(i),i*i*i*(10+i*(-15+6*i))),yn=(i,t,e)=>Mv((i-t)/(e-t)),Tu=(i,t)=>(i%t+t)%t,Eu=i=>[Rc-Us*Math.cos(i*ha),us+Us*Math.sin(i*ha)],Pc=i=>Rc-Us*Math.cos(i*ha)+Math.sqrt(Zr*Zr-(Us*Math.sin(i*ha))**2),Ui=i=>Cc-Pc(i),xp=[184,288],Su=[300,415,127,173],bu=[281,420,150,234],ra=[125,143,262,277],oa=[134,160,226,257],ir=[208,266,283,335],ps=i=>yn(i,...xp),fs=i=>{let t=i<300?i:i-360;return Fs*(yn(t,-60,55)-yn(t,Su[2],Su[3]))},Au=i=>{let t=i<300?i:i-360;return yn(t,117,130)-yn(t,176,200)},Ni=i=>{let t=i<281?i:i-360;return Fs*(yn(t,-79,60)-yn(t,bu[2],bu[3]))},Os=i=>1.15*(yn(i,oa[0],oa[1])-yn(i,oa[2],oa[3])),Kr=i=>yn(i,ra[0],ra[1])-yn(i,ra[2],ra[3]),rr=i=>yn(i,ir[0],ir[1])-yn(i,ir[2],ir[3]),ce=PP.de,vn=PP.rn,Qn=PP.qn,Qe=PP.We,Gn=PP.Fn,Jr=PP.Jr,$i=PP.Zi,KD=PP.kind,dep=PP.dep||0,Ft_=PP.ft||0,Ah=Math.sqrt(3)/2*PP.ks*PP.ks,kd=ce/.0995,kz=$i/.178,c0=ce*1.0854,c1=$i*.854,u0=$i*.8876,wf=KD==="hex"?Jr*.4767:$i*.95,NP_=Math.min(.06*kd,Qn*.5),ua=ds*ce*ce,Ru=ds*vn*vn,sr=KD==="sock"?ds*$i*$i*Gn-Ah*dep:KD==="flg"?Math.sqrt(3)/2*Jr*Jr*(Gn-Ft_)+ds*PP.Rf*PP.Rf*Ft_:ds*$i*$i*Gn,F5=sr/(ds*$i*$i),vp=ua*(Qe-Qn)+Ru*Qn,or=sr+vp,In=or/ua,yp=(i,t,e)=>ds*e/3*(i*i+i*t+t*t),la=sr/yp(c0,c1,1),ca=sr/(ds*u0*u0),Ac=sr/ua,mi=Math.min(.95,In-.15),Ti=[null,{push:In-mi,f0:-(In-mi),tail0:mi,tail:mi,h:In-mi},{push:Ac,f0:Qe-Qn-In,tail0:Qe-Qn,tail:Qe,h:Ac},{push:la,f0:-Ac,tail0:Qe,tail:Qe,h:la},{push:ca,f0:-la,tail0:Qe,tail:Qe,h:ca},{push:F5,f0:-ca,tail0:Qe,tail:Qe,h:F5},KD==="hex"?{push:.008,f0:-Gn,tail0:Qe,tail:Qe,h:Gn}:KD==="sock"?{push:Gn-dep,f0:-F5,tail0:Qe,tail:Qe,h:Gn}:{push:Gn,f0:-F5,tail0:Qe,tail:Qe,h:Gn}],se=9,Ji=(i,t,e)=>i+(t-i)*e,Ns=.016*kd,Mu=(i=0)=>[[0,ce,se,.02+i],[Qe-Qn-.004,ce,se,.03],[Qe-Qn+.01,vn,se,.17],[Qe-NP_,vn,se,.17],[Qe,vn*.74,se,.24],[Qe,0,se,.2]];function Fi(i,t){if(i===0)return[[-In,0,se,0],[-In,ce-.001,se,.04],[-In+.003,ce,se,.02],[-In/2,ce,se,0],[-.003,ce,se,.02],[0,ce-.001,se,.04],[0,0,se,0]];if(i===1){let e=Ns*t,n=-Ti[1].h;return[[n,0,se,.02*t],[n,ce-e-.001,se,.08*t],[n+e+.003,ce,se,.05*t],[0,ce,se,0],[mi-e-.003,ce,se,.05*t],[mi,ce-e-.001,se,.1*t],[mi,0,se,.02*t]]}if(i===2){let e=Qe-Qn,n=Qn*t,s=e-(or-Ru*n)/ua;return[[s,0,se,.02],[s,ce-Ns,se,.08],[s+Ns,ce,se,.05],[0,ce,se,.01],[e-.004,ce,se,.03],[e+Math.min(.01,n*.5),Ji(ce,vn,Math.min(1,n/.02)),se,.17*Math.min(1,n/.02)],[e+Math.max(n-NP_,n*.6),vn+(ce-vn)*(1-Math.min(1,n/.02)),se,.17],[e+n+1e-4,Ji(ce-Ns,vn*.74,Math.min(1,n/(NP_*1.5))),se,.2],[e+n+1e-4,0,se,.1]]}if(i===3||i===4){let e=i===3?Ac:la,n=i===3?la:ca,s=Ji(e,n,t),r=9,o=[],a=i===3?()=>ce:f=>Ji(c0,c1,f),c=i===3?f=>Ji(c0,c1,f):f=>u0+(.007*(1-(2*f-1)**2)-.004)*kz,l=0,h=[];for(let f=0;f<=r;f++){let p=f/r,y=Ji(a(p),c(p),t);y+=.012*Math.sin(ds*p)*t*(1-t)*4,h.push(y)}for(let f=0;f<r;f++)l+=yp(h[f],h[f+1],s/r);let u=Math.sqrt(sr/l),d=Ji(Ns,.012,t);o.push([-s,0,se,.1+.5*t],[-s,h[r]*u-d,se,0],[-s+d,h[r]*u,se,0]);for(let f=r-1;f>=1;f--)o.push([-s*f/r,h[f]*u,se,0]);o.push([-.004,h[0]*u,se,0],[0,h[0]*u-.004,se,0]);for(let f of o)f[1]>0&&(f[3]=Math.max(0,2*Math.log(f[1]/ce)));return[...o,...Mu()]}if(i===5){let e=Ji(ca,F5,t),n=Math.sqrt(sr/(ds*e))*Ji(.985,1,t),s=Ji(.012,.022,t),r=.006*t,o=2*Math.log(n/ce);return[[-e,0,se,.5+.2*t],[-e,n-s*1.7,se,o],[-e+s,n,se,o+.1*t],[-e*.5,n+.004*(1-t),se,o*.85],[-r-.012,n,se,o],[-r,n-.012,se,o],[-r,wf,se,o*.7],[0,wf*.985,se,o*.6],...Mu(.4*t)]}if(i===6&&KD!=="hex"){let s=2*Math.log($i/ce),r=.02*kz;if(KD==="sock"){let h=(sr+Ah*dep*t)/(ds*$i*$i),q=PP.ks/2,R=PP.ks/Math.sqrt(3),a=t>.004?[[-h+dep*t,0,se,1.6],[-h+dep*t,R,q,1.8],[-h+.004,R,q,1.9],[-h,R*1.05,q*1.05,1.6]]:[[-h,0,se,.7]];return[...a,[-h,$i-r*1.4,se,s],[-h+r,$i,se,s+.1],[-.012,$i,se,s],[0,$i-.01*kz,se,s*.9],...Mu(.4)]}let h=Ji(F5,Gn,t),A=Ji(ds*$i*$i,Math.sqrt(3)/2*Jr*Jr,t),R=Math.sqrt(Math.max($i*$i,(sr-A*(h-Ft_))/(ds*Ft_))),q=Ji($i,Jr/2,t),C=Ji($i,Jr/Math.sqrt(3),t);return[[-h,0,se,.7],[-h,C-r*1.5,q,s],[-h+r,C,q,s+.2],[-Ft_*1.02,C,q,s+.4],[-Ft_,Math.max(C,q*1.02),se,s+.4],[-Ft_*.72,R-.012*kz,se,2],[-Ft_*.3,R,se,2],[0,R-.008*kz,se,1.6],...Mu(.4)]}if(i===6){let e=Ji(-Gn,-.008,t),n=Jr/2,s=2*Math.log($i/ce),r=.022,o=[[-Gn,0,se,.7]],a=t<=.001?se:n;for(let h=0;h<=7;h++)o.push([-Gn+r*h/7,$i-r*1.7*(1-h/7),a,s+.1]);let c=Math.max(e,-Gn+r+.001),l=o.length;return o.push([c,$i,t>.001?n:se,2],[c+5e-4,$i,se,2],[Math.max(-.018,c+.001),$i,se,s],[-.006,t>.97?$i:$i-.012,t>.97?n:se,s]),t>.97&&(o[l+1][2]=o[l+2][2]=n),[...o,[-.006,wf,se,s*.7],[0,wf*.985,se,s*.6],...Mu(.4)]}}function ar(i,t){if(i===0)return t<300?null:{k:0,e:0,x:0,y:us,z:bi(0)-fs(t)};if(i>7)return null;let e=i-1;if(t<280||i===7){if(i===7){let r=Ti[6],o=t<60?bi(6)-Ni(t):bi(7);return t>128?null:{k:6,e:1,x:-.02-r.tail,y:us,z:o}}let n=Ti[i],s=t<60?bi(e)-(i===1?fs(t):Ni(t)):bi(i);if(t<=180){let r=-n.push-Ui(t),o=n.f0,a=i===1?-mi:-.02-n.tail0;if(r<o)return{k:i,e:0,x:Math.max(a,r-o),y:us,z:s,pushed:r-o>a};if(i===1)return{k:1,e:aa((r-o)/.02+1),x:0,y:us,z:s,pushed:!0};let c=aa((r-o)/(-n.push-o));if(i===2){let l=Qe-Qn;c=aa((or-(l-r)*ua)/Ru/Qn)}return{k:i,e:c,x:0,y:us,z:s,pushed:!0}}return{k:i,e:1,x:-(n.tail+.02)*Sv(t),y:us,z:s}}return{k:i,e:1,x:-.02-Ti[i].tail,y:us,z:bi(i)-Ni(t)}}var Sv=i=>yn(i,ir[0],ir[1]),bv=i=>{let t=Ti[i],e=i===1?-mi:-.02-t.tail0;for(let n=60;n<180;n+=.25)if(-t.push-Ui(n)-t.f0>e)return n},Mp=[0,0,0,.24,.18,.14,.13],$r=(i,t)=>t<180?0:Math.min(Mp[i],Ui(t))*(1-yn(t,285,335)),wi=[0,220,400,440,640,1e3,290];function da(i,t){if(i===0){let r=t<300?t:t-360,o=fs(t);return r<0&&o>0&&o<.2?165*Math.sin(ds*o/.2):0}if(t>180)return t<190?wi[i]*(1-(t-180)/10)**2*(i===6?0:1):0;let e=ar(i,t);if(!e.pushed)return 0;let n=.012*wi[i],s=Ui(t);return i===1?n+(wi[1]-n)*Math.exp(-s/.012):e.x<0?n:i===2?n+wi[2]*(Math.min(1,e.e/.06)*.82+.18*e.e**12):i===6?n+(wi[6]-n)*Math.min(1,e.e/.12)*(1-.55*e.e)/.9:n+(wi[i]-n)*(.22*Math.min(1,e.e/.05)+.28*e.e+.5*e.e**9)}var Ic=i=>{let t=0;for(let e=1;e<=6;e++)t+=da(e,i);return t},Di={x0:-7,x1:-9.4,y:8.5,z:13,cx:-17.8,cy:7.55,r:2.8,l:6,D0:.35},wu=i=>(i-80)*ha,Sp=i=>Di.cx+Di.r*Math.cos(wu(i))+Math.sqrt(Di.l**2-(Di.r*Math.sin(wu(i)))**2),bp=Di.cx+Di.r+Di.l,wp=i=>bp-Sp(i),wv=i=>i<80||i>268?i<80?0:1:aa((wp(i)-Di.D0)/(2*(Di.x0-Di.x1))),Tv=i=>{let t=i<180?i:i-360;return yn(t,-30,84)},Ev=i=>yn(i,150,235)-yn(i,255,300);function Av(i=256){let t=7,e=()=>(t=t*16807%2147483647)/2147483647,n=(h,u)=>{let d=new Float32Array(h*u);for(let f=0;f<d.length;f++)d[f]=e();return(f,p)=>{f*=h,p*=u;let y=Math.floor(f),m=Math.floor(p),g=f-y,S=p-m;g=g*g*(3-2*g),S=S*S*(3-2*S);let A=(b,R)=>d[(R%u+u)%u*h+(b%h+h)%h];return(A(y,m)*(1-g)+A(y+1,m)*g)*(1-S)+(A(y,m+1)*(1-g)+A(y+1,m+1)*g)*S}},s=[n(48,48),n(96,96),n(128,128)],r=[n(4,4),n(9,9),n(21,21),n(60,60)],o=[n(3,256),n(7,180),n(2,90)],a=new Float32Array(i*i),c=new Uint8Array(i*i*4);for(let h=0;h<i;h++)for(let u=0;u<i;u++){let d=u/i,f=h/i;a[h*i+u]=s[0](d,f)*.5+s[1](d,f)*.3+s[2](d,f)*.2}for(let h=0;h<i;h++)for(let u=0;u<i;u++){let d=u/i,f=h/i,p=(h*i+u)*4,y=(m,g)=>a[(g+i)%i*i+(m+i)%i];c[p]=128+300*(y(u+1,h)-y(u-1,h)),c[p+1]=128+300*(y(u,h+1)-y(u,h-1)),c[p+2]=255*(r[0](d,f)*.42+r[1](d,f)*.28+r[2](d,f)*.18+r[3](d,f)*.12),c[p+3]=255*(o[0](d,f)*.4+o[1](d,f)*.35+o[2](d,f)*.25)}let l=new Ys(c,i,i,pi);return l.wrapS=l.wrapT=Cr,l.magFilter=Tn,l.minFilter=cs,l.generateMipmaps=!0,l.anisotropy=4,l.needsUpdate=!0,l}var ji={uNoise:{value:null},uCut:{value:new je(0,-1,0,11)},uStrain:{value:0},uCamW:{value:new k},uTime:{value:0},uS:{value:1}},Lc=new kn(new k(0,-1,0),11.24),ti=new kn(new k(0,-1,0),11),Rv={green:["#c93a0e",0,.36,.1,.14,0,.55,"#c8923a"],cover:["#0f8a45",0,.27,.035,.06,0,.5,"#2c5a40"],coverD:["#0f5c33",0,.3,.035,.06,0,.5,"#2c5a40"],greenD:["#2f4a40",0,.42,.1,.14,0,.55,"#7d5f57"],light:["#d5d8d2",0,.36,.08,.08,0,.6,"#7d5f57"],grey:["#6d7674",0,.42,.09,.1,0,.6,"#75635d"],yellow:["#efb010",0,.36,.06,.1,0,.6,"#c98a10"],red:["#b3261c",0,.33,.04,.05,0,.6,"#7a1c14"],blue:["#234a86",0,.4,.08,.08,0,.6,"#1b3a68"],black:["#1b1d1e",0,.55,.1,.12,0,.8,"#2a2c2e"],rubber:["#141516",0,.72,.14,.1,0,1,"#2a2c2e"],cast:["#a2a5a4",.8,.43,.14,.22,.06,.5,"#93766e"],steel:["#c0c3c4",1,.22,.02,.16,.2,.45,"#b4bcc2"],dull:["#b0b3b4",1,.38,.05,.22,.16,.4,"#a7b0b6"],chrome:["#d3d6d8",1,.12,0,.05,.06,.4,"#c7ced2"],tool:["#9ba0a4",1,.31,.02,.16,.22,.7,"#8fa0ad"],oxide:["#33363a",.85,.44,.06,.25,.1,.7,"#6d7f8c"],carbide:["#70757c",1,.17,0,.08,.08,.9,"#5a6c8c"],bronze:["#b98544",1,.3,.03,.2,.04,.7,"#c79a4e"],copper:["#c9774a",1,.24,.02,.25,.06,.6,"#c9774a"],gear:["#a3a6a6",1,.3,.02,.22,.12,.5,"#9fb0ba"],alu:["#c6cacb",.95,.38,.03,.1,.18,.5,"#c2c8ca"],bolt:["#26282b",.8,.36,.02,.15,.05,1.2,"#55606a"],zinc:["#a9aeb0",1,.34,.05,.3,.05,.8,"#a7b0b6"],wire:["#8c8e8d",.92,.36,.05,.25,.24,1.4,"#b4bcc2"],pin:["#c4c7c9",1,.2,0,.1,.12,.9,"#c7ced2"],scrap:["#c6c8c8",1,.24,.06,.2,.3,1.8,"#c7ced2"],hose:["#1d2022",.1,.5,.05,.1,0,1,"#2a2c2e"],white:["#e9ebe8",0,.35,.03,.04,0,.6,"#c7ced2"],
 n_hole:["#050506",0,.95,0,0,0,1,"#050506"],nutb:["#c4c4c0",1,.27,.02,.12,.08,.8,"#e87722"]},Cv=new Set(["wire","pin","scrap","blank","oil","floor"]),Cu=new Map,Tp=new Set,Iu=new Set,lr=!1,Pu=new Set;function Pv(i,t){let[,,,e,n,s,r,o]=t;if(PP.nut){e*=.01;r*=.01}/* the nut former is modelled in mm, the bolt former in 100 mm: same grain on both */i.userData.cap={value:new ue(o)},i.customProgramCacheKey=()=>"mm"+(i.userData.key||"").replace(/.*:/,"")+(i.vertexColors?"v":"")+(i.userData.blank?"b":"")+(i.defines.SECTION?"s":"");let a={uP:{value:PP.nut?new je(e*.01,n,s,r*.01):new je(e,n,s,r)}};i.onBeforeCompile=c=>{Object.assign(c.uniforms,ji,{uP:a.uP,uCap:i.userData.cap}),c.vertexShader=c.vertexShader.replace("#include <common>",`#include <common>
-      varying vec3 vOP; varying vec3 vON; varying vec3 vWP; varying vec3 vOr; ${i.userData.blank?"attribute float strain; varying float vS;":""}`).replace("#include <begin_vertex>",`#include <begin_vertex>
-      vOP = position; vON = normal; ${i.userData.blank?"vS = strain;":""}
+      varying vec3 vOP; varying vec3 vON; varying vec3 vWP; varying vec3 vOr; attribute vec3 aOf; ${i.userData.blank?"attribute float strain; varying float vS;":""}`).replace("#include <begin_vertex>",`#include <begin_vertex>
+      vOP = position + aOf; vON = normal; ${i.userData.blank?"vS = strain;":""}
       vec4 wq = vec4(position,1.);
       #ifdef USE_INSTANCING
         wq = instanceMatrix*wq; vOP += vec3(instanceMatrix[3].x*3.1, instanceMatrix[3].y, instanceMatrix[3].z*2.3);
@@ -10157,18 +9749,46 @@ function bmGet(D){
 function bmFree(){if(!BMC)return;const b=BMC;BMC=null;if(b.host.parent)b.host.parent.remove(b.host);b.m.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.userData.decal){if(o.material.map)o.material.map.dispose();o.material.dispose();}}});b.m.mats.forEach(x=>x.dispose());if(b.m.U.uNoise.value)b.m.U.uNoise.value.dispose();}
 /* put the machine into group g at total crank angle th. fol: show only the followed blank */
 function bmShow(g,D,th,only){
-  const b=bmGet(D);if(b.host.parent!==g){g.add(b.host);warmPending=true;}b.host.visible=true;b.th=th;const m=b.m;m.set(th);m.U.uS.value=1/(b.q.U*VS);
+  const b=bmGet(D);if(b.host.parent!==g){g.add(b.host);warmPending=true;}b.host.visible=true;b.th=th;const m=b.m;if(b.setTh!==th||b.setOnly!==only){b.setTh=th;b.setOnly=only;m.set(th);}m.U.uS.value=1/(b.q.U*VS);
   /* which blank is followed: 0..6 in the stations, then on the rail */
   const nut=b.q.nut,tn=th/360,i=nut?(tn<.43?-1:tn<.945?0:Math.min(7,Math.floor(tn-.945)+1)):th<300?-1:th<360?0:Math.min(7,Math.floor(th/360)),a=nut?th-6.945*360:th-2520,end=nut?BM_NUTR*360:BM_END;let f=null;if(i>=0&&i<7)f=m.blanks[i].mesh;else if(i===7)f=nut?(a<end?m.rail[Math.floor(a/360)].mesh:null):a<128?m.blanks[7].mesh:a<BM_END?m.rail[Math.floor(a/360)].mesh:null;b.idx=i;b.end=end;b.fol=f&&f.visible?f:null;b.a=a;
   if(only){m.blanks.forEach(x=>{if(x.mesh!==b.fol)x.mesh.visible=false;});m.rail.forEach(x=>{if(x.mesh!==b.fol)x.mesh.visible=false;});if(!nut&&!(th>=360*6&&th<360*7)&&D.head==='hex'&&!D.flange)m.comps.get('ring').node.visible=false;}
   return b;}
 function bmHide(){if(BMC)BMC.host.visible=false;}
+/* Part journey: the bolt or nut former is made of about 500 meshes, and it stays in the picture while the part travels on. Once it stands still it is drawn from one merged mesh per material (as the other
+   lines are: plantProxyOn). One material per frame is merged; then the meshes change places. The meshes that were merged keep their place for the see-through rays, only their layer mask is empty.
+   aOf: the grain of the metal follows the place of a point in its own part, which the merged mesh has to remember. Returns true while there is more to do. */
+const _pkM=new THREE.Matrix4(),_pkI=new THREE.Matrix4();
+function bmPark(b){
+  const key=b.sig+'|'+b.th;let p=b.park;if(p&&p.on&&p.key===key)return false;
+  if(p&&p.key!==key){bmUnpark(b);p.grp.children.forEach(m=>m.geometry.dispose());b.m.g.remove(p.grp);p=null;}
+  if(!p){
+    const G=new Map(),walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent&&!o.material.map&&!o.userData.decal&&o.geometry.index&&!o.geometry.attributes.strain&&!/^(blank|scrap)$/.test(o.userData.mk)){
+      const k=[o.material.uuid,o.castShadow,o.receiveShadow,o.renderOrder].join('|');let g=G.get(k);if(!g)G.set(k,g=[]);g.push(o);}o.children.forEach(walk);};
+    b.m.g.updateWorldMatrix(true,true);walk(b.m.g);
+    p=b.park={key,on:false,src:[],todo:[...G.values()].filter(l=>l.length>1),grp:new THREE.Group()};p.grp.visible=false;b.m.g.add(p.grp);}
+  if(p.todo.length){
+    const L=p.todo.pop(),o0=L[0];let nv=0,ni=0;for(const o of L){nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count;}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),O=new Float32Array(nv*3),I=new Uint32Array(ni);let v=0,i=0,off=false;_pkI.copy(b.m.g.matrixWorld).invert();
+    for(const o of L){const g=o.geometry,a=g.attributes.position.array,n=g.attributes.normal.array,x=g.index.array,c=g.attributes.position.count,e=_pkM.multiplyMatrices(_pkI,o.matrixWorld).elements,flip=_pkM.determinant()<0;
+      const near=(q,w)=>Math.abs(q-w)<1e-5,plain=near(e[0],1)&&near(e[5],1)&&near(e[10],1)&&near(e[1],0)&&near(e[2],0)&&near(e[4],0)&&near(e[6],0)&&near(e[8],0)&&near(e[9],0);
+      if(plain){const X=near(e[12],0)?0:e[12],Y=near(e[13],0)?0:e[13],Z=near(e[14],0)?0:e[14];N.set(n,3*v);if(!X&&!Y&&!Z)P.set(a,3*v);
+        else{off=true;for(let j=0;j<c;j++){const k=3*(v+j);P[k]=a[3*j]+X;P[k+1]=a[3*j+1]+Y;P[k+2]=a[3*j+2]+Z;O[k]=-X;O[k+1]=-Y;O[k+2]=-Z;}}}
+      else{const q=_rm.getNormalMatrix(_pkM).elements;for(let j=0;j<c;j++){const k=3*(v+j),x0=a[3*j],y0=a[3*j+1],z0=a[3*j+2],u=n[3*j],w=n[3*j+1],t=n[3*j+2];
+        P[k]=e[0]*x0+e[4]*y0+e[8]*z0+e[12];P[k+1]=e[1]*x0+e[5]*y0+e[9]*z0+e[13];P[k+2]=e[2]*x0+e[6]*y0+e[10]*z0+e[14];
+        const l1=q[0]*u+q[3]*w+q[6]*t,l2=q[1]*u+q[4]*w+q[7]*t,l3=q[2]*u+q[5]*w+q[8]*t,l=Math.sqrt(l1*l1+l2*l2+l3*l3)||1;N[k]=l1/l;N[k+1]=l2/l;N[k+2]=l3/l;}}
+      for(let j=0;j<x.length;j+=3){I[i+j]=x[j]+v;I[i+j+1]=x[j+(flip?2:1)]+v;I[i+j+2]=x[j+(flip?1:2)]+v;}v+=c;i+=x.length;p.src.push(o);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(off)g.setAttribute('aOf',new THREE.BufferAttribute(O,3));g.setIndex(new THREE.BufferAttribute(I,1));
+    const m=new THREE.Mesh(g,o0.material);m.castShadow=o0.castShadow;m.receiveShadow=o0.receiveShadow;m.renderOrder=o0.renderOrder;m.userData.park=1;p.grp.add(m);if(p.todo.length)return true;}
+  p.on=true;p.grp.visible=true;for(const o of p.src)o.layers.mask=0;shadowsDirty(2);return false;
+}
+function bmUnpark(b){const p=b.park;if(!p||!p.on)return;p.on=false;p.grp.visible=false;for(const o of p.src)o.layers.mask=1;b.cullK=null;shadowsDirty(2);}
 /* Cut open, over a hundred meshes lie wholly on the side that is taken away. They are not drawn at all (layer mask 0) instead of being thrown away pixel by pixel. Blanks and scrap change their
    shape, so they are always drawn. */
 const BM_DOWN=new THREE.Vector3(0,-1,0);
 function bmCull(){
-  const b=BMC;if(!b||!b.host.visible||!b.host.parent)return;const on=b.cut&&b.cut.startsWith('true'),k=on?b.th+b.cut+b.sig:'';if(b.cullK===k)return;b.cullK=k;
-  if(!b.solid){b.solid=[];b.m.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!/^(blank|scrap)$/.test(o.userData.mk)){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.solid.push(o);}});}
+  const b=BMC;if(!b||!b.host.visible||!b.host.parent||b.park&&b.park.on)return;const on=b.cut&&b.cut.startsWith('true'),k=on?b.th+b.cut+b.sig:'';if(b.cullK===k)return;b.cullK=k;
+  if(!b.solid){b.solid=[];b.m.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.park&&!/^(blank|scrap)$/.test(o.userData.mk)){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.solid.push(o);}});}
   if(on)b.host.updateWorldMatrix(true,true);
   for(const o of b.solid){let m=1;const p=on&&o.material.clippingPlanes&&o.material.clippingPlanes[0];
     if(p){const e=o.matrixWorld.elements,n=p.normal,a=o.geometry.boundingBox.min,c=o.geometry.boundingBox.max;let hi=n.x*e[12]+n.y*e[13]+n.z*e[14]+p.constant;
@@ -10182,15 +9802,16 @@ function bmFocus(out){const b=BMC;if(!b||!b.host.visible||!b.host.parent)return 
   out.applyMatrix4(b.m.g.matrixWorld);return true;}
 /* what is drawn: covers only with the machine closed, parts hidden by the user, the picked part lit up */
 const BM_UP=new Set(['tooling','die','station','part']);
-function bmLook(b,inTab){let xw=false;
-  const cutOn=inTab&&secEq&&BM_UP.has(viewName),cov=!inTab||!secEq&&viewName==='whole'?1:0,s=[cutOn,cov,inTab?pickId:'',[...hiddenIds].join(','),xw=!inTab&&XR.on&&(XR.want>0||XR.open>0)].join('|'),hx=b.q.kind==='hex';
+/* parked (part journey): the part is somewhere else, so the inside is not shown even when the see-through window is open */
+function bmLook(b,inTab,parked){
+  const cutOn=inTab&&secEq&&BM_UP.has(viewName),cov=!inTab||!secEq&&viewName==='whole'?1:0,xw=!inTab&&!parked&&XR.on&&(XR.want>0||XR.open>0),s=[cutOn,cov,inTab?pickId:'',[...hiddenIds].join(','),xw].join('|'),hx=b.q.kind==='hex';
   if(b.sig!==s){b.sig=s;shadowsDirty(3);if(b.shut!==cov){b.shut=cov;for(const c of b.m.comps.values())if(BM_COVERED.test(c.id))c.node.traverse(o=>{if(!o.isMesh)return;if(cov){o.userData.cast=o.castShadow;o.castShadow=false;}else if(o.userData.cast!==undefined)o.castShadow=o.userData.cast;});}for(const c of b.m.comps.values()){const hid=inTab&&hiddenIds.has('bm:'+c.id);let v=c.layer==='covers'?!!cov:!hid;if(c.id==='oilflow'&&cutOn)v=false;if((c.id==='ring'||c.id==='scrap')&&!hx)v=false;if(hid||!inTab&&!xw&&(b.q.nut?/^(flywheel|motor|belts|clutch|oilflow)$/:BM_HIDDEN).test(c.id))v=false;c.node.visible=v;c.on=v;
       const hl=inTab&&pickId==='bm:'+c.id?'hl':'';if(c.hl!==hl){c.hl=hl;c.node.traverse(o=>{if(o.isMesh&&o.userData.mk&&o.userData.mk!=='blank'){let n=o;while(n&&!n.userData.comp)n=n.parent;if(n&&n.userData.comp===c.id){const mt=b.m.mat(o.userData.mk,hl);bmMat(mt);o.material=mt;}}});}}}
   else{const r=b.m.comps.get('ring');if(!r.on)r.node.visible=false;}
   const y=b.q.ya*b.q.U*VS,cs=cutOn+'|'+y.toFixed(5);if(b.cut!==cs){b.cut=cs;b.m.U.uS.value=1/(b.q.U*VS);b.m.cut(cutOn,BM_DOWN,y);warmPending=true;}}
 /* the machine tab */
 function bmApply(q){
-  if(!q.bm){bmHide();return;}const i=q.bm.i,b=bmShow(equipGroup,D,bmTheta(i,q.bm.p,D.family==='nut'),!S.prod);bmLook(b,true);if(b.m.screen)bmScreen(b);}
+  if(!q.bm){bmHide();return;}const i=q.bm.i,b=bmShow(equipGroup,D,bmTheta(i,q.bm.p,D.family==='nut'),!S.prod);bmUnpark(b);bmLook(b,true);if(b.m.screen)bmScreen(b);}
 /* is this mesh in the picture, and big enough to read? A control screen that nobody can see is not painted: sending its picture to the graphics card took a third of the drawing time on Cold forging */
 const _seF=new THREE.Frustum(),_seM=new THREE.Matrix4(),_seS=new THREE.Sphere();
 function meshSeen(m){if(!m||!m.geometry)return true;
@@ -10255,17 +9876,11 @@ Object.assign(CF_TXT,{
 {const e0=CF_TXT.eject;CF_TXT.eject={title:e0.title,desc:ps=>PARTS_DEF[ps.part].family==='nut'?e0.desc(ps):'The last finger pair carries the finished blank past the dies and lets it drop onto the parts conveyor. The belt takes it out under the operator platform, and it slides down a chute into the basket. The grain runs unbroken along the shank and round the head; the Process panel compares this with a bolt machined from bar.'};}
 Object.assign(CF_FX,{sq:(M)=>{M.len=1;},cone:(M,f)=>{M.head=lerp(.08,.5,f);},ups:(M,f)=>{M.head=lerp(.5,.8,f);},head:(M,f)=>{M.head=lerp(.8,1,f);},flg:(M,f)=>{M.hex=f;},socket:(M,f)=>{M.hex=f;}});
 Object.assign(CF_LBL,{sq:'Square up',ups:'Second upset',head:'Finish head',flg:'Hex + flange',socket:'Hexagon socket',trim:'Trim hexagon'});
-{const s0=cfStages,f0=cfFormF,x0=EQ_EXT.cf,i0=EQ_ITEMS.cf,p0=EQ_POSES.cf,pp=cfPosesProd,r0=rigOf,e0=exitPose,bolt=ps=>/^(bolt|nut)$/.test(PARTS_DEF[ps.part].family);
+{const s0=cfStages,r0=rigOf,e0=exitPose;
  cfStages=function(ps){if(PARTS_DEF[ps.part].family!=='bolt')return s0(ps);const f=PARTS_DEF[ps.part];return['cut','sq','die1','cone','ups','head',f.head==='socket'?'socket':f.flange?'flg':'trim','eject'].map((key,i)=>({key,i,title:CF_TXT[key].title(ps),desc:CF_TXT[key].desc(ps)}));};
- MOD_STAGES.cf=cfStages;
- cfFormF=function(key,ps,p){if(!bolt(ps))return f0(key,ps,p);if(key==='cut'||key==='eject')return p;const i=bmStage(ps,key),nut=PARTS_DEF[ps.part].family==='nut',th=bmTheta(i,p,nut);return th<360*i?0:bmForm(bmKin(partDims(ps)),i,th-360*i);};
- cfFormC=(key,ps,u)=>bolt(ps)?bmForm(bmKin(partDims(ps)),bmStage(ps,key),360*u):f0(key,ps,u);
- EQ_ITEMS.cf=(D,ps)=>bolt(ps)?bmItems(D):i0(D,ps);EQ_EXT.cf=(D,ps)=>bolt(ps)?bmExt(D):x0(D,ps);
- EQ_POSES.cf=(k,D,ps,M,p)=>bolt(ps)?bmPoses(k,D,ps,M,p):p0(k,D,ps,M,p);cfPosesProd=function(k,D,ps,M,p){return bolt(ps)?bmPoses(k,D,ps,M,p):pp(k,D,ps,M,p);};
- rigOf=function(mod,D,ps){return mod==='cf'&&D.family!=='washer'?{rx:0,ry:0,rz:0,y:0}:r0(mod,D,ps);};
- exitPose=function(mod,D,ps){if(mod==='cf'&&D.family!=='washer'){const q=bmP(D);return{kind:'basket',x:q.xb,y:q.yT,z:q.zb,bx:q.B.bw,bz:q.B.bd,B:q.B};}return e0(mod,D,ps);};
- cfLive=function(ms){if(!$('cfm-sum')||!ms)return;return bmLive(ms);};cfTimingSVG=function(L,T,C){return bmTimingSVG(L);};}
-var cfFormC;
+ MOD_STAGES.cf=cfStages;EQ_ITEMS.cf=bmItems;EQ_EXT.cf=bmExt;EQ_POSES.cf=bmPoses;      /* cold forging: only bolts and nuts have this step (gateFor) */
+ rigOf=function(mod,D,ps){return mod==='cf'?{rx:0,ry:0,rz:0,y:0}:r0(mod,D,ps);};
+ exitPose=function(mod,D,ps){if(mod==='cf'){const q=bmP(D);return{kind:'basket',x:q.xb,y:q.yT,z:q.zb,bx:q.B.bw,bz:q.B.bd,B:q.B};}return e0(mod,D,ps);};}
 
 /* =====================================================================
    SHARED: packing table and mesh basket at the end of a line
@@ -11127,7 +10742,8 @@ const AGV2=()=>{const FR='paintBM',SK='paintBMl',AN='paintBMg',PI=Math.PI,B=new 
   B.p('car',c=>{c.b2(FR,-150,410,-22,90,-330,-296,5,2);c.b2(FR,262,398,-40,200,-300,-236,5,2);for(const q of[-1,1])for(const y of[0,150])c.cyl('blk',22,18,330+q*36,y,-252,'z',{ch:2});c.push(130,34,-294);c.frame4(500,70,5,2,7,'k_zinc');c.pop();/* back rest */for(const x of[-140,-40,60])c.b2(FR,x-7,x+7,90,360,-326,-312,2);c.b2(FR,-150,70,346,364,-328,-310,3);for(const q of[-1,1])c.b2('steel',q*62-30,q*62+30,-24,96,-346,-328,4,2);});
   return fitLogos(B.items);};
 agvBuild=function(){const g=new THREE.Group(),car=new THREE.Group();g.add(car);
-  AGV2().forEach(it=>{const mt=materialFor(it.mat,null),m=new THREE.Mesh(it.geo,mt);surfUV(it.geo,mt);touchMat(mt);enhanceMat(mt);m.castShadow=!mt.transparent;m.receiveShadow=true;if(mt.transparent)m.renderOrder=1;(it.id.split(ID_SEP)[0]==='car'?car:g).add(m);});
+  const by=new Map();AGV2().forEach(it=>{const p=it.id.split(ID_SEP)[0]==='car'?car:g,mt=materialFor(it.mat,null),k=mt.uuid+(p===car)+(mt.map||mt.emissiveMap||!it.geo.index?by.size:'');let q=by.get(k);if(!q)by.set(k,q={p,mt,l:[]});q.l.push(it.geo);});      /* one mesh per material and moving part */
+  by.forEach(({p,mt,l})=>{const geo=l.length>1?mergeGeos(l):l[0],m=new THREE.Mesh(geo,mt);surfUV(geo,mt);touchMat(mt);enhanceMat(mt);m.castShadow=!mt.transparent;m.receiveShadow=true;if(mt.transparent)m.renderOrder=1;p.add(m);});
   const fg=mergeGeos([-1,1].map(s=>{const q=new THREE.BoxGeometry(58,18,1);q.deleteAttribute('uv');return ensureIndexed(q.translate(s*62,-9,-.5));})),fm=materialFor('k_steel',null);surfUV(fg,fm);const fork=new THREE.Mesh(fg,fm);touchMat(fm);enhanceMat(fm);fork.castShadow=fork.receiveShadow=true;fork.position.z=-300;car.add(fork);return{g,car,fork};};
 
 const $=id=>document.getElementById(id);
@@ -11419,7 +11035,6 @@ function meshCentre(out){
   if(!g.boundingBox||g.boundingBox.isEmpty())return false;partMesh.updateWorldMatrix(true,false);g.boundingBox.getCenter(out).applyMatrix4(partMesh.matrixWorld);return true;}
 /* v21: a pose may give its own calm follow point (part.fol, rig coordinates): the nut on the turning bent shank is followed along the axis, so the picture does not swing round with it */
 const _fol=new THREE.Vector3();
-function nfCover(){if(D.family!=='nut')return;const on=viewName==='whole'&&!secEq;for(const id in equipMeshes)if(id.slice(0,3)==='cv_'){const v=on&&!hiddenIds.has(partId(id)),m=equipMeshes[id];if(m.visible!==v){m.visible=v;shadowsDirty(3);}}}
 function followMesh(){if(S.tab==='cf'&&modActive()&&bmFocus(followPos))return;if(modActive()&&!(S.tab==='cn'&&viewName==='insert')){meshCentre(followPos);const f=curQ&&curQ.part&&curQ.part.fol;if(f&&tapOpen()){rig.updateWorldMatrix(true,false);_fol.set(f.x,f.y,f.z).applyMatrix4(rig.matrixWorld);followPos.copy(_fol);}}}
 const cam={target:V(0,50,0),r:220,theta:.6,phi:1.2},goal={target:V(0,50,0),r:220,theta:.6,phi:1.2};
 let viewName='whole',userMoved=false,VS=1,geoSig='',matSig='',curH=1;
@@ -11462,7 +11077,6 @@ const MAT_FACTORY={
    amt = {albedo, roughness, bump}, cut = closed solid that may be sectioned (DoubleSide + filled cut face); cutC = cut-face colour (sRGB) on Cold forging. */
 const MAT_LIB_DEF={
   paintBM:{c:0x4c7061,r:.38,m:.03,cut:1},paintBMd:{c:0x2f4a40,r:.42,m:.03,cut:1},paintBMl:{c:0xd5d8d2,r:.36,m:.03,cut:1},paintBMg:{c:0x6d7674,r:.42,m:.05,cut:1},
-  paintNFr:{c:0xb8341f,r:.40,m:.04,cut:1},paintNFg:{c:0x1a8840,r:.27,m:.035,cut:1},paintNFd:{c:0x12532f,r:.3,m:.035,cut:1},      /* the greens of the bolt former: covers, electrical cabinet */
   paintFnF:{c:0x3f4247,r:.44,m:.05,cut:1},paintFnD:{c:0x4a4c51,r:.46,m:.05,cut:1},paintFnP:{c:0xd6c9b7,r:.42,m:.02,cut:1},
   paintTB:{c:0x1d2640,r:.40,m:.04,cut:1},paintTBc:{c:0xe3e1d6,r:.38,m:.02,cut:1},paintTBg:{c:0x3f7d5c,r:.3,m:.1,cut:1},paintTBh:{c:0x2a3488,r:.42,m:.03,cut:1},
   paintSnow:{c:0xe4e7e9,r:.36,m:.03,cut:1},paintPebble:{c:0xbfc4c6,r:.42,m:.05,cut:1},paintAnthra:{c:0x2f353c,r:.44,m:.08,cut:1},paintSteelB:{c:0x2f6796,r:.38,m:.06,cut:1},paintSignal:{c:0xe26f1c,r:.38,m:.03,cut:1},
@@ -11482,10 +11096,8 @@ const MAT_LIB_DEF={
   /* cold-former tooling: same look as toolSteel / carbide / oilyTool / insertBlack until cut; the cut faces tell the die side (blues) from the
      hammer side (ambers), so the cavity shapes that form the part read at a glance */
   dieSteel:{c:0x9aa1a8,r:.22,m:1,rec:'groundSteel',tile:40,amt:{alb:.04,rough:.1,bump:.12},cut:1,cutC:0x9db3cc,cutPri:1},
-  dieCarbide:{c:0x6e737a,r:.18,m:.9,cut:1,cutC:0x5f7fa3,cutPri:0},
   punchSteel:{c:0x9aa1a8,r:.22,m:1,rec:'groundSteel',tile:40,amt:{alb:.04,rough:.1,bump:.12},cut:1,cutC:0xdcc08e,cutPri:1},
   punchTool:{c:0x7d848b,r:.12,m:1,rec:'groundSteel',tile:40,amt:{alb:.05,rough:.05,bump:.1},cut:1,cutC:0xc09456,cutPri:0},
-  punchInsert:{c:0x2b2e33,r:.26,m:.85,rec:'groundSteel',tile:6,amt:{alb:.05,rough:.12,bump:.1},cut:1,cutC:0x9c7440,cutPri:0},
   insertBlack:{c:0x2b2e33,r:.26,m:.85,rec:'groundSteel',tile:6,amt:{alb:.05,rough:.12,bump:.1},cut:1},
   tinCoat:{c:0xc9a04a,r:.28,m:1,rec:'groundSteel',tile:6,amt:{alb:.06,rough:.1,bump:.08},cut:1},
   holderBlack:{c:0x34373b,r:.42,m:.75,rec:'groundSteel',tile:30,amt:{alb:.08,rough:.12,bump:.15},cut:1},
@@ -11983,7 +11595,7 @@ function initGL(){
   /* the browser can take the graphics context away (sleep, driver reset, too many 3D pages). three.js uploads meshes and textures again by itself; the reflection map and
      the shadow map were pictures on the card and are made again here. */
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
-    PIPE.layers.reset();PIPE.envs();PIPE.alloc(PIPE.W,PIPE.H,true);[PIPE.key,PIPE.sky,PIPE.lamp].forEach(l=>{const s=l.shadow;if(s.map){s.map.dispose();s.map=null;}});
+    PIPE.layers.reset();PIPE.floorAsk();GEO_UP.seen=new WeakSet();PIPE.envs();PIPE.alloc(PIPE.W,PIPE.H,true);[PIPE.key,PIPE.sky,PIPE.lamp].forEach(l=>{const s=l.shadow;if(s.map){s.map.dispose();s.map=null;}});
     idleSkip.n=0;warmPending=true;hudDirty=true;shadowsDirty(3);});
   new ResizeObserver(resize).observe($('stage'));
   initControls();
@@ -12058,10 +11670,10 @@ let warmPending=true;
    change, only which of the two faces is in front, and that is now the same in every frame, at every zoom. */
 const DBK=2.6e-5;
 function meshPlanes(m){
-  const g=m.geometry,u=g.userData;if(u.pl)return u.pl;const pos=g.attributes.position.array,ix=g.index?g.index.array:null,n=ix?ix.length:pos.length/3,map=new Map();
+  const g=m.geometry,u=g.userData;if(u.pl)return u.pl;const pos=g.attributes.position.array,ix=g.index?g.index.array:null,n=ix?ix.length:pos.length/3,map=new Map();let k0=NaN,q0=null;
   for(let i=0;i<n;i+=3){const a=3*(ix?ix[i]:i),b=3*(ix?ix[i+1]:i+1),c=3*(ix?ix[i+2]:i+2),ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
-    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const L=Math.sqrt(nx*nx+ny*ny+nz*nz);if(L<3)continue;nx/=L;ny/=L;nz/=L;const d=nx*pos[a]+ny*pos[a+1]+nz*pos[a+2],k=((Math.round(nx*400)*1024+Math.round(ny*400))*1024+Math.round(nz*400))*4194304+Math.round(d*8);
-    let q=map.get(k);if(!q){q={n:[nx,ny,nz],d,s:0,b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};map.set(k,q);}q.s+=L/2;
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const L2=nx*nx+ny*ny+nz*nz;if(L2<9)continue;const L=Math.sqrt(L2);nx/=L;ny/=L;nz/=L;const d=nx*pos[a]+ny*pos[a+1]+nz*pos[a+2],k=((Math.round(nx*400)*1024+Math.round(ny*400))*1024+Math.round(nz*400))*4194304+Math.round(d*8);
+    let q=k===k0?q0:map.get(k);if(!q){q={n:[nx,ny,nz],d,s:0,b:[1e9,1e9,1e9,-1e9,-1e9,-1e9]};map.set(k,q);}k0=k;q0=q;q.s+=L/2;
     const B=q.b;for(let j=0;j<3;j++){const x=pos[a+j],y=pos[b+j],z=pos[c+j],lo=x<y?x<z?x:z:y<z?y:z,hi=x>y?x>z?x:z:y>z?y:z;if(lo<B[j])B[j]=lo;if(hi>B[j+3])B[j+3]=hi;}}
   let out=[...map.values()].filter(q=>q.s>25);if(out.length>260)out=out.sort((a,b)=>b.s-a.s).slice(0,260);let area=0;out.forEach(q=>area+=q.s);out.area=area;return u.pl=out;
 }
@@ -12099,8 +11711,8 @@ function rankQueue(set,level,meshes,poses){if(set.rank===level||RANKS.some(j=>j.
 function rankPump(){if(!RANKS.length)return;const t=performance.now();
   do{const j=RANKS[0];if(j.job.next().done){j.set.rank=j.level;RANKS.shift();if(j.set.refs>0){hudDirty=true;shadowsDirty(1);}}}while(RANKS.length&&performance.now()-t<3);}
 /* pose tables of a line at the start and in the middle of every stage */
-function samplePoses(mod,D,ps,q0){const out=[()=>q0.P],st=moduleStages(mod,ps),n=st.length,prod=mod==='cf'&&S.prod;
-  st.forEach((s,i)=>[.02,.5].forEach(f=>out.push(()=>{const M=moduleState(mod,ps,(i+f)/n*100).M;return(prod?cfPosesProd(s.key,D,ps,M,f):equipPoses(mod,s.key,D,ps,M,f)).P;})));return out;}
+function samplePoses(mod,D,ps,q0){const out=[()=>q0.P],st=moduleStages(mod,ps),n=st.length;
+  st.forEach((s,i)=>[.02,.5].forEach(f=>out.push(()=>{const M=moduleState(mod,ps,(i+f)/n*100).M;return equipPoses(mod,s.key,D,ps,M,f).P;})));return out;}
 /* the one place that draws. If a draw fails half-way, three.js is left pointing at the shadow buffer and every later frame would go there instead of to
    the screen (a frozen picture), so the screen is selected again and the error is reported once. */
 function drawScene(still){
@@ -12112,20 +11724,27 @@ function drawScene(still){
    materials were made (warmPending) all shaders of the scene are ordered at once, hidden ones too; the browser compiles them side by side in the background. Until they are ready the last picture
    stays up and the clock of the animation waits (warmHold returns true), while buttons and panels keep working. Finished shaders are kept for the whole session, so a tab opens without a wait
    the second time. */
-const WARM={wait:null,t0:0,fence:null};
+const WARM={wait:null,t0:0,fence:null,geo:null,up:false};      /* geo: shapes still to be sent; up: the first picture has been shown */
+const GEO_UP={seen:new WeakSet(),list(root){const L=[];root.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.isInstancedMesh||!g||!g.attributes.position||this.seen.has(g))return;this.seen.add(g);L.push(g);});return L;},
+  size(L){let n=0;for(const g of L){for(const k in g.attributes)n+=g.attributes[k].array.byteLength;if(g.index)n+=g.index.array.byteLength;}return n;}};
+/* new programs that belong to what is on the screen; they are kept for the whole session */
+function warmTake(){const W=renderer.info.programs.filter(p=>!p.kept&&(!p.ahead||p.ahead===S.tab));for(const p of W){p.kept=true;p.usedTimes++;}return W;}
+function warmFence(){const g=renderer.getContext();if(WARM.fence)g.deleteSync(WARM.fence);WARM.fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();}
+/* f with the lights as they are; on the journey also with the furnace glow switched the other way, so passing the furnace never stutters */
+function warmLights(f){if(!modActive()&&glowLights.length){const v=glowLights[0].visible;glowLights.forEach(l=>{l.visible=!v;});try{f();}finally{glowLights.forEach(l=>{l.visible=v;});}}f();}
 function warmHold(now){
   if(WARM.wait){const W=WARM.wait,t=performance.now(),g=renderer.getContext();
+    if(WARM.geo){PIPE.upload(WARM.geo,11);if(WARM.geo.length)return true;WARM.geo=null;const back=warmScope();try{warmLights(warmDepth);}catch(e){console.warn(e);}finally{back();renderer.setRenderTarget(null);}W.push(...warmTake());warmFence();return true;}
     if(WARM.fence){if(g.getSyncParameter(WARM.fence,g.SYNC_STATUS)!==g.SIGNALED&&now-WARM.t0<8000)return true;g.deleteSync(WARM.fence);WARM.fence=null;}
     while(W.length&&performance.now()-t<8&&W[W.length-1].isReady())W.pop().getUniforms();if(W.length&&now-WARM.t0<8000)return true;      /* getUniforms collects a finished shader; the fence tells, without waiting, when the graphics process has got through the orders */
-    WARM.wait=null;{const back=warmScope();try{warmPrime();}finally{back();}}return false;}
-  if(!warmPending||!PIPE.rt)return false;warmPending=false;
+    WARM.wait=null;if(!warmPending){const back=warmScope();try{warmPrime();}finally{back();}return false;}}      /* more machines were built in the meantime: their shaders are ordered first (below), or the next draw would make them one by one */
+  if(!PIPE.rt){resize();if(!PIPE.rt)syncPR(false);return true;}if(!warmPending)return false;      /* the canvas gets its size one frame before the first shaders are ordered: showing it would otherwise wait for all of them */
+  if(!fxWarmed)updateFx();warmPending=false;
   updateSectionPlanes();sectionCull();shadowsDirty(3);ensureBatch();      /* the cut planes must be in place first: they are part of the shaders */
-  const back=warmScope();
-  try{renderer.setRenderTarget(PIPE.rt);
-    if(!modActive()&&glowLights.length){const v=glowLights[0].visible;glowLights.forEach(l=>{l.visible=!v;});renderer.compile(scene,camera);warmDepth();glowLights.forEach(l=>{l.visible=v;});}      /* journey: with and without furnace glow, so passing the furnace never stutters */
-    renderer.setRenderTarget(PIPE.rt);renderer.compile(scene,camera);PIPE.compile();warmDepth();}catch(e){console.warn(e);}finally{back();}renderer.setRenderTarget(null);if(plantOn()&&PLANT)PLANT.warm=PLANT.inst.filter(i=>i.built).length;
-  const W=renderer.info.programs.filter(p=>!p.kept&&(!p.ahead||p.ahead===S.tab));for(const p of W){p.kept=true;p.usedTimes++;}
-  if(!W.length)return false;WARM.wait=W;WARM.t0=now;{const g=renderer.getContext();WARM.fence=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);g.flush();}return true;
+  const back=warmScope(),L=GEO_UP.list(scene),big=GEO_UP.size(L)>2e6;
+  try{warmLights(()=>{renderer.setRenderTarget(PIPE.rt);renderer.compile(scene,camera);if(!big)warmDepth();});PIPE.compile();}catch(e){console.warn(e);}finally{back();}renderer.setRenderTarget(null);if(plantOn()&&PLANT)PLANT.warm=PLANT.inst.filter(i=>i.built).length;
+  const W=warmTake();if(!W.length&&!big)return false;
+  WARM.wait=W;WARM.geo=big?L:null;WARM.t0=now;warmFence();return true;
 }
 /* Cold forging opens with its covers on, and the next click nearly always opens it. The cut-open machine needs shaders of its own; without this the closed machine stayed on the screen for half a
    second after the click while they were made. They are ordered as soon as the closed machine has been up for a few frames (the browser makes them in the background), then everything is put back. */
@@ -12157,7 +11776,7 @@ function warmDepth(){
 }
 /* While the page is idle on the part journey (the welcome card is up, or the visitor is reading), the machines of the other tabs are prepared one at a time: shapes first, then their shaders, which
    the browser makes in the background. A tab then opens at once. Everything is put back within the same turn, so nothing shows; it stops as soon as somebody plays, turns or clicks. */
-const PRE={on:true,sig:'',todo:[],t:0,last:0,wait:null};
+const PRE={on:true,sig:'',todo:[],t:0,last:0,wait:null,shapes:null,shapeOf:''};
 ['pointerdown','wheel','keydown'].forEach(k=>window.addEventListener(k,()=>{PRE.last=performance.now();},{passive:true,capture:true}));
 /* the pointer (or the keyboard) is on a tab: that machine is prepared next, so it is ready, or nearly, when the click comes */
 $('tabs').addEventListener('pointerover',e=>preFirst(e.target));$('tabs').addEventListener('focusin',e=>preFirst(e.target));
@@ -12165,12 +11784,19 @@ function preFirst(el){const b=el.closest&&el.closest('[data-tab]'),m=b&&b.datase
 function prewarmTick(now){
   if(PRE.wait){const w=PRE.wait;for(let i=0;i<2&&w.length;i++){if(!w[w.length-1].isReady())break;w.pop();}if(!w.length)PRE.wait=null;return;}
   if(!PRE.on||S.tab!=='ov'||playing||CTL.down||document.hidden||WARM.wait||warmPending||hudDirty||texCur||RANKS.length||!PLANT||now-PRE.last<500||now-PRE.t<80||idleSkip.n<6||PLANT.inst.some(i=>!i.built))return;
-  if(PRE.sig!==PLANT.sig){PRE.sig=PLANT.sig;PRE.todo=[];['cf','th','ht','ep','ps','st','cn'].forEach(m=>{if(!gateFor(m))PRE.todo.push([m,0],[m,1]);});}
-  const j=PRE.todo.shift();if(!j)return;PRE.t=now;try{if(j[1])prewarmShaders(j[0]);else{lineSet(j[0],D,ps);if(j[0]==='cn'&&!LATHE){const w=warmPending;latheBuild();LATHE.g.visible=false;hudDirty=false;warmPending=w;}}}catch(e){console.warn(e);PRE.todo=[];}
+  if(PRE.sig!==PLANT.sig){PRE.sig=PLANT.sig;PRE.todo=[];['cf','th','ht','ep','ps','st','cn'].forEach(m=>{if(!gateFor(m))PRE.todo.push([m,0],...(m==='cn'?[[m,3]]:[]),[m,2],[m,1]);});}
+  const j=PRE.todo.shift();if(!j)return;PRE.t=now;try{if(j[1]===1)prewarmShaders(j[0]);else if(j[1]===2){if(prewarmShapes(j[0])){PRE.todo.unshift(j);PRE.t=0;}}
+    else if(j[1]===3){if(!LATHE){const w=warmPending;latheBuild();LATHE.g.visible=false;hudDirty=false;warmPending=w;}}else lineSet(j[0],D,ps);}catch(e){console.warn(e);PRE.todo=[];}
   lastNow=performance.now();
 }
+/* send the shapes of a machine to the graphics card, 5 ms at a time. Returns true while there are more */
+function prewarmShapes(mod){
+  const t=performance.now();if(PRE.shapeOf!==mod||!PRE.shapes){PRE.shapeOf=mod;PRE.shapes=lineSet(mod,D,ps).items.map(i=>[i.geo,MAT[i.mat]]);if(mod==='cn'&&LATHE)LATHE.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)PRE.shapes.push([o.geometry,null]);});}
+  const G=PRE.shapes;while(G.length&&performance.now()-t<5){const[g,m]=G.pop();if(!g||!g.attributes.position||GEO_UP.seen.has(g))continue;if(m)surfUV(g,m);GEO_UP.seen.add(g);PIPE.upload([g],5);}
+  if(G.length)return true;PRE.shapes=null;return false;
+}
 function prewarmShaders(mod){
-  const k={sec:secEq,view:viewName,ext:curExt,q:curQ,p:curP,cut:curCut,fx:curFx,fp:followPos.clone(),tip:cnTipPos.clone(),glow:glowLights.map(l=>l.visible),lamp:PIPE.lamp.visible,hot:shadowHot,n:idleSkip.n,pn:PIPE.n,um:userMoved,cn:CN_NOW},rt=renderer.getRenderTarget();
+  const k={sec:secEq,view:viewName,ext:curExt,q:curQ,cut:curCut,fx:curFx,fp:followPos.clone(),tip:cnTipPos.clone(),glow:glowLights.map(l=>l.visible),lamp:PIPE.lamp.visible,hot:shadowHot,n:idleSkip.n,pn:PIPE.n,um:userMoved,cn:CN_NOW},rt=renderer.getRenderTarget();
   try{
     S.tab=mod;userMoved=true;viewName='whole';if(mod==='cf'||mod==='cn')secEq=false;if(mod==='cn'){LV.cov='on';latheVis();}
     plantApply(false);partMesh.visible=true;equipGroup.visible=true;equipSig='';const ms=moduleState(mod,ps,TL[mod]||0);syncGeometry(ms.M);syncMaterial(ms.M);syncEquip(mod,ms.stage,ms.M,ms.p);
@@ -12179,7 +11805,7 @@ function prewarmShaders(mod){
     const W=renderer.info.programs.filter(p=>!p.kept&&!p.ahead);W.forEach(p=>{p.ahead=mod;p.usedTimes++;});PRE.wait=W;
   }finally{
     S.tab='ov';secEq=k.sec;viewName=k.view;userMoved=k.um;clearEquip();equipSig='';geoSig='';matSig='';if(LATHE)LATHE.g.visible=false;PIPE.lamp.visible=k.lamp;glowLights.forEach((l,i)=>{l.visible=k.glow[i];});
-    curExt=k.ext;curQ=k.q;curP=k.p;curCut=k.cut;curFx=k.fx;PLANT.inst.forEach(it=>{if(it.rest===2)it.rest=1;});syncGeometry.t=0;refreshHUD();updateSectionPlanes();followPos.copy(k.fp);cnTipPos.copy(k.tip);if(typeof k.cn==='string')CN_NOW=k.cn;
+    curExt=k.ext;curQ=k.q;curCut=k.cut;curFx=k.fx;PLANT.inst.forEach(it=>{if(it.rest===2)it.rest=1;});syncGeometry.t=0;refreshHUD();updateSectionPlanes();followPos.copy(k.fp);cnTipPos.copy(k.tip);if(typeof k.cn==='string')CN_NOW=k.cn;
     hudDirty=false;warmPending=false;shadowHot=Math.max(k.hot,2);idleSkip.n=k.n;PIPE.n=k.pn;scene.updateMatrixWorld();}
 }
 function buildEquipMeshes(items,grp,meshes,shopTab){
@@ -12220,11 +11846,10 @@ function syncEquip(mod,stage,M,p){
     const shopTab=!!EQUIP_TABS[mod];
     equipSet=lineSet(mod,D,ps);equipSet.refs++;buildEquipMeshes(equipSet.items,equipGroup,equipMeshes,shopTab);
   }
-  const prodOn=mod==='cf'&&cfProdOn();
   if(mod==='cn'&&!LATHE)latheBuild();
-  const q=prodOn?cfPosesProd(stage.key,D,ps,M,p):equipPoses(mod,stage.key,D,ps,M,p);curQ=q;curP=p;
-  applyEquipPoses(equipMeshes,q);if(mod==='cf'){applyHidden();nfCover();bmApply(q);}else bmHide();if(mod==='cn')latheApply(q);
-  syncProdParts(prodOn?q.parts:null);if(q.part.vis===false)partMesh.visible=false;
+  const q=equipPoses(mod,stage.key,D,ps,M,p);curQ=q;
+  applyEquipPoses(equipMeshes,q);if(mod==='cf')bmApply(q);else bmHide();if(mod==='cn')latheApply(q);
+  if(q.part.vis===false)partMesh.visible=false;
   partMesh.position.set(q.part.x||0,q.part.y,q.part.z);partMesh.rotation.set(q.part.rx||0,q.part.ry||0,q.part.rz||0);
   {const rg=rigOf(mod,D,ps);rig.rotation.set(rg.rx,rg.ry||0,rg.rz);rig.position.set(0,rg.y,0);}      /* P11.8b: one rule for every line */
   curCut=q.cut;curFx=q.fx||null;syncLights(q.lights);applyBatch(q.batch);
@@ -12349,7 +11974,6 @@ function plantEnsure(){
 function plantBuildInst(it){
   if(it.built)return;it.rest=0;const v=it.v;let items;
   it.set=v.kind==='line'?lineSet(v.mod,v.D,v.psv):stationSet(v);it.set.refs++;items=it.set.items;
-  if(v.mod==='cf')items=items.filter(q=>!/^(kt_)?plat/.test(q.id));      /* v22: no operator steps here: the fork carrier drives up to the table on that side (it used to pass through them) */
   buildEquipMeshes(items,it.rg,it.meshes,true);
   it.hide=Object.keys(it.meshes).filter(id=>v.kind==='line'&&(id==='xbsk'||((v.mod==='ht'||v.mod==='ps')&&(id==='bsk'||id==='bail'))||(v.mod==='ht'&&id==='bskIn')));
   if(!it.set.rank)rankQueue(it.set,1,it.meshes,v.kind==='line'?[()=>plantLineQ(it,0).q.P,()=>plantLineQ(it,50).q.P]:[()=>plantStationPoses(v.bake,null,htBasket(v.D),v.electro,v.sv).P]);
@@ -12377,20 +12001,20 @@ function plantProxyOn(it){
   plantProxyOff(it);if(!it.set.rank){it.want=true;return;}      /* merged once its faces are ranked */
   const groups=new Map(),taken=[];
   Object.keys(it.meshes).forEach(id=>{const m=it.meshes[id],g=m.geometry;
-    if(!m.visible||m.userData.own||m.material.map||m.material.emissiveMap||!g.index||!g.attributes.normal||!g.attributes.position)return;
-    const k=m.material.uuid+'|'+(m.castShadow?1:0);if(!groups.has(k))groups.set(k,{mat:m.material,cast:m.castShadow,list:[]});
+    const mt=m.material,el=/^elem-/.test(m.userData.kind);      /* heating elements have a material each, but the same look while the line is parked */
+    if(!m.visible||m.userData.own&&!el||mt.emissiveMap||mt.map&&(mt.userData.uv||!g.attributes.uv||g.attributes.tangent)||!g.index||!g.attributes.normal||!g.attributes.position||g.attributes.color)return;
+    const k=[el?[m.userData.kind.slice(0,7),mt.color.getHex(),mt.emissive.getHex(),mt.emissiveIntensity]:mt.uuid,m.castShadow,m.receiveShadow,m.renderOrder].join('|');if(!groups.has(k))groups.set(k,{mat:mt,of:m,list:[]});
     m.updateMatrix();groups.get(k).list.push({m,g});});
   const out=[];
   groups.forEach(G=>{if(G.list.length<2)return;
     try{const gs=G.list.map(e=>{const c=new THREE.BufferGeometry();c.setAttribute('position',e.g.attributes.position.clone());c.setAttribute('normal',e.g.attributes.normal.clone());c.setIndex(e.g.index.clone());c.applyMatrix4(e.m.matrix);return c;}),nv=G.list.map(e=>e.g.attributes.position.count),db=new Float32Array(nv.reduce((a,b)=>a+b,0));let o_=0;G.list.forEach((e,i)=>{if(e.g.attributes.aDb)db.set(e.g.attributes.aDb.array,o_);o_+=nv[i];});
-      const mesh=new THREE.Mesh(mergeGeos(gs),G.mat);surfUV(mesh.geometry,G.mat);mesh.geometry.setAttribute('aDb',new THREE.BufferAttribute(db,1));mesh.castShadow=G.cast;mesh.receiveShadow=QUALITY.shadowEquip;it.rg.add(mesh);out.push(mesh);
+      const mesh=new THREE.Mesh(mergeGeos(gs),G.mat);if(G.mat.map){const u=new Float32Array(db.length*2);let q=0;for(const e of G.list){u.set(e.g.attributes.uv.array,q);q+=e.g.attributes.uv.array.length;}mesh.geometry.setAttribute('uv',new THREE.BufferAttribute(u,2));}else surfUV(mesh.geometry,G.mat);mesh.geometry.setAttribute('aDb',new THREE.BufferAttribute(db,1));mesh.castShadow=G.of.castShadow;mesh.receiveShadow=G.of.receiveShadow;mesh.renderOrder=G.of.renderOrder;it.rg.add(mesh);out.push(mesh);
       G.list.forEach(e=>{e.m.visible=false;taken.push(e.m);});}catch(e){}});
   it.proxy=out;it.proxied=taken;it.rest=1;
 }
 function plantLineQ(it,tl){          /* poses of one line at its own time tl (0..100) */
   const v=it.v,stages=LINES[v.mod].stages(v.psv),n=stages.length,x=clamp(tl,0,100)/100*n;let idx=Math.min(n-1,Math.floor(x)),p=x-idx;if(tl>=100){idx=n-1;p=1;}
   const ms=moduleState(v.mod,v.psv,tl),q=LINES[v.mod].poses(stages[idx].key,v.D,v.psv,ms.M,p);
-  if(v.mod==='cf')for(const id in q.P)if(id.startsWith('cv_'))delete q.P[id];      /* the nut former stands in the plant with its covers on (the bolt former: bmLook) */
   return{q,M:ms.M};
 }
 function plantFrame(Tv){
@@ -12413,7 +12037,8 @@ function plantFrame(Tv){
       it.hide.forEach(id=>{it.meshes[id].visible=(id==='bsk'||id==='bail'||id==='bskIn')?(i===st.vi&&st.lineBasket):false;});
       if(i!==st.vi&&i!==st.relSrc)plantProxyOn(it);}
     else if(i===st.relSrc&&it.proxy)plantProxyOff(it);
-    if(v.mod==='cf'){const hp=BMC&&BMC.host.parent,b=bmShow(it.rg,v.D,it.q.bm.th,false);bmLook(b,false);if(hp!==it.rg&&it.rest)it.rest=1;}
+    if(v.mod==='cf'){const hp=BMC&&BMC.host.parent,b=bmShow(it.rg,v.D,it.q.bm.th,false),parked=i!==st.vi&&i!==st.relSrc;if(!parked)bmUnpark(b);bmLook(b,false,parked);
+      if(parked&&WARM.up){const on=b.park&&b.park.on;if(bmPark(b))hudDirty=true;if(b.park.on!==on&&it.rest)it.rest=1;}if(hp!==it.rg&&it.rest)it.rest=1;}
     if(i===st.vi)curQ=it.q;
   });
   /* fx, lights, companions of the active line only */
@@ -12455,7 +12080,7 @@ function plantFrame(Tv){
   if(B.foc&&partMesh.visible)P.focus.set(B.foc.x,B.foc.y,B.foc.z).multiplyScalar(VS);      /* v23: while the pallet turns the camera watches its centre, not the circling carton */
   {const q=plW(av,av.ex.look!==undefined?av.ex.look:(av.ex.cx||0),av.ex.cy||0,av.ex.cz||0);P.lineFocus.set(q.x,q.y,q.z).multiplyScalar(VS);}
   followPos.copy(P.focus);curExt=P.ext;
-  if(plantBuildMore(P,st.vi))hudDirty=true;
+  if(!WARM.up||plantBuildMore(P,st.vi))hudDirty=true;      /* the first picture shows the first machine and its neighbours; the others follow */
   return M;
 }
 function plantApply(on){
@@ -12681,7 +12306,6 @@ function camFrameFor(v){
   if(!v)return{size:2200,theta:-.5,phi:1.05};
   const m=v.kind==='station'?'sn':v.mod,ry=v.place.ry||0;let f;
   if(m==='cf'){const q=bmP(v.D),e=BMC?ease(q.nut?seg(BMC.th,2520,3100):seg(BMC.th,2560,3500)):0;f={size:(q.nut?46:50)*q.U,theta:lerp(1.0,.55,e),phi:1.02};}
-  else if(m==='cf')f={size:2600,theta:Math.PI/2,phi:1.3};
   else if(m==='th')f={size:1500,theta:-.5,phi:1.05};
   else if(m==='st')f={size:2000,theta:-.5,phi:1.05};
   else if(m==='ht')f={size:2600,theta:-.25,phi:1.1};
@@ -12829,12 +12453,12 @@ function initControls(){
 
 /* v21: first solid surface under a screen point (or along a ray), honouring section cuts */
 const _rc=new THREE.Raycaster(),_rn=new THREE.Vector2();
-function solidMeshes(){const L=[];const add=m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible||!m.geometry.index)return;const t=m.material;if(!t||t.transparent||!t.isMeshStandardMaterial)return;L.push(m);};
+function solidMeshes(){const L=[];const add=m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible||!m.geometry.index||m.userData.park)return;const t=m.material;if(!t||t.transparent||!t.isMeshStandardMaterial)return;L.push(m);};
   if(plantOn()&&PLANT){PLANT.inst.forEach((it,i)=>{if(PLANT.st&&Math.abs(i-PLANT.st.vi)>1)return;it.rg.children.forEach(add);});}
   else for(const id in equipMeshes)add(equipMeshes[id]);if(BMC&&BMC.host.visible&&BMC.host.parent)BMC.host.traverseVisible(add);return L;}
 function keepHit(h){const pl=h.object.material.clippingPlanes;return!pl||!pl.length||pl.every(q=>q.distanceToPoint(h.point)>=0);}
 function rayHit(cx,cy){const rc=$('gl').getBoundingClientRect();_rn.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1);_rc.setFromCamera(_rn,camera);_rc.near=camera.near;_rc.far=1e9;
-  const L=solidMeshes();if(partMesh.visible)L.push(partMesh);return _rc.intersectObjects(L,false).find(keepHit)||null;}
+  const L=solidMeshes(),H=[];if(partMesh.visible)L.push(partMesh);for(const m of L)m.raycast(_rc,H);return H.sort((a,b)=>a.distance-b.distance).find(keepHit)||null;}
 
 /* ===== v21 see-through window: when a door, guard, tank wall or die head hides the part, a round window opens in everything between the camera
    and the part (a fragment test shared by all machine materials), so the views that follow the work never lose it. ===== */
@@ -13421,7 +13045,6 @@ function refreshHUD(){
   let ms=null;
   if(ma){ms=moduleState(tab,ps,T);M=ms.M;js={step:ms.stage,idx:ms.idx,p:ms.p};if(tab==='cf'&&S.prod&&ms.stage.key==='cut')M.len=cfFeedProd(ps,ms.p);}
   else{js=journeyState(route,ps,curT());M=js.M;}
-  if(prodGroup&&!(ma&&tab==='cf'&&S.prod))prodGroup.visible=false;
   const PLN=plantOn();if(PLN)M=plantFrame(T)||M;
   if(GLOK){
     if(!PLN){
@@ -13442,7 +13065,7 @@ function refreshHUD(){
   refreshSide(js);updateRouteBar(js.idx);
   const pMod=ma&&sideShows('mod'),pLive=ma&&sideShows('live');      /* charts and tables behind another panel tab wait until they are opened (the click on a panel tab asks for one refresh) */
   if(pMod&&tab==='ht')htLive(ms);
-  if(tab==='cf'){if(pMod)gfLive(ms);if(pLive)cfLive(ms);}
+  if(tab==='cf'){if(pMod)gfLive(ms);if(pLive&&$('cfm-sum'))bmLive(ms);}
   if(pMod&&tab==='th'&&D.family==='bolt'&&D.rolled)thLive(ms);
   if(pLive&&tab==='cn')cnLive(ms);
   if(pLive&&tab==='ht'&&ms.ht&&HTV&&HTV.DY){const dg=$('ht-dg');if(dg)dg.setAttribute('cy',HTV.DY(Math.min(ms.ht.temp,1000)).toFixed(1));}
@@ -13736,7 +13359,7 @@ function wireUI(){
    cv.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,t:performance.now(),b:e.button};});
    cv.addEventListener('pointerup',e=>{if(d0&&d0.b===0&&Math.hypot(e.clientX-d0.x,e.clientY-d0.y)<5&&performance.now()-d0.t<500)pickAt(e.clientX,e.clientY);d0=null;});}
   $('pick').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const k=b.dataset.pk;
-    if(k==='close'){pickId=null;}else if(k==='hide'&&pickId){pickIdsOf(pickId).forEach(id=>hiddenIds.add(id));pickId=null;}else if(k==='all'){hiddenIds.clear();}
+    if(k==='close'){pickId=null;}else if(k==='hide'&&pickId){hiddenIds.add(pickId);pickId=null;}else if(k==='all'){hiddenIds.clear();}
     pickShow();hudDirty=true;});
   $('mod-b').addEventListener('input',e=>{const id=e.target.id,v=+e.target.value;
     if(id==='clr'){S.clr=ps.clr=v;updateEdge();equipSig='';hudDirty=true;}
@@ -13840,7 +13463,7 @@ function shadowsAll(){PIPE.key.shadow.needsUpdate=PIPE.sky.shadow.needsUpdate=PI
 /* A still picture is finished when all its pictures are in. A slow graphics card stops after 8 seconds: the last ones change next to nothing, but would keep the page busy for a minute */
 function stillDone(now){return PIPE.n>=PIPE.q.still||PIPE.n>=32&&now-stillDone.t>8000;}
 stillDone.t=0;
-function redrawNow(){if(!GLOK||!scene||!camera||S.tab==='ug')return;shadowsAll();drawScene();}
+function redrawNow(){if(!GLOK||!scene||!camera||S.tab==='ug'||!WARM.up)return;shadowsAll();drawScene();}
 function frame(now){
   requestAnimationFrame(frame);
   const raw=(now-lastNow)/1000,dt=WARM.wait?0:clamp(raw,0,.05);lastNow=now;
@@ -13861,34 +13484,13 @@ function frame(now){
   latheZoneTick();rankPump();idleSkip(moved);prewarmTick(now);if(BMC&&BMC.stale&&BMC.m.screen&&BMC.host.visible&&S.tab==='cf')bmScreen(BMC);const still=idleSkip.n>14;if(syncPR(still))PIPE.n=0;if(!still||!PIPE.n)stillDone.t=now;
   warmAhead();
   if(still&&stillDone(now)){stillBar(1);fadeGo();return;}
-  updateSectionPlanes();sectionCull();bmCull();if(!still||!PIPE.n)updateFx();if(!still)shadowTick(moved);drawScene(still);fadeGo();stillBar(still?PIPE.n/PIPE.q.still:0);
+  updateSectionPlanes();sectionCull();bmCull();if(!still||!PIPE.n)updateFx();if(!still)shadowTick(moved);drawScene(still);WARM.up=true;fadeGo();stillBar(still?PIPE.n/PIPE.q.still:0);
 }
 
 /* =====================================================================
    v2.3 COLD FORMER (APP): continuous production, station monitor, cam timing chart, component inspector, motion paths
    ===================================================================== */
-const cfProdOn=()=>S.tab==='cf'&&S.prod&&modActive();
-let prodGroup=null,prodSpec='',curQ=null,curP=0;const prodMeshes=[],PROD_GEO=new Map(),EMPTY_GEO=new THREE.BufferGeometry();
-const prodSig=M=>['len','head','hex','red','pierce'].map(k=>Math.round((M[k]||0)*90)).join('|');
-function prodGeo(M,sig){
-  let g=PROD_GEO.get(sig);if(g)return g;
-  if(PROD_GEO.size>40){const used=new Set(prodMeshes.map(m=>m.geometry));
-    for(const [k,v] of PROD_GEO){if(PROD_GEO.size<=24)break;if(!used.has(v)){v.dispose();PROD_GEO.delete(k);}}}
-  g=buildPart(D,M).geo;PROD_GEO.set(sig,g);return g;
-}
-/* the other blanks in the machine: one mesh each, geometry cached by shape; at most one new shape is built per frame */
-function syncProdParts(list){
-  if(!prodGroup){prodGroup=new THREE.Group();rig.add(prodGroup);}
-  const on=!!(list&&list.length);prodGroup.visible=on;if(!on)return;
-  const sp=[S.part,ps.size.id,S.L,S.method].join('|');
-  if(sp!==prodSpec){prodSpec=sp;prodMeshes.forEach(m=>{m.geometry=EMPTY_GEO;m.userData.sig='';});PROD_GEO.forEach(g=>g.dispose());PROD_GEO.clear();}
-  while(prodMeshes.length<list.length){const m=new THREE.Mesh(EMPTY_GEO,MAT.body);m.castShadow=true;m.receiveShadow=true;m.userData.sig='';prodGroup.add(m);prodMeshes.push(m);}
-  let builds=0;
-  prodMeshes.forEach((m,i)=>{const e=list[i];m.visible=!!e&&!hiddenIds.has('_blanks');if(!e)return;
-    const sig=prodSig(e.M);
-    if(sig!==m.userData.sig){const g=PROD_GEO.get(sig);if(g){m.geometry=g;m.userData.sig=sig;}else if(builds<1||!m.userData.sig){builds++;m.geometry=prodGeo(e.M,sig);m.userData.sig=sig;}else hudDirty=true;}
-    m.position.set(e.x,e.y,e.z);m.rotation.set(0,e.ry||0,0);});
-}
+let curQ=null;
 
 let gfSig='';
 function gfLive(ms){      /* v2.8 grain-flow illustration: redraw when the followed blank's stage or progress changes */
@@ -13900,111 +13502,15 @@ function gfLive(ms){      /* v2.8 grain-flow illustration: redraw when the follo
 }
 
 /* ---------- component inspector: click a machine part to name it, explain it and hide it ---------- */
-const CF_INFO=[
-  [/^(breast|clamps)$/,'Die block (breast)','Holds the die cases rigidly in a row and passes the full forming load into the frame.','Stationary','The dies never move: all forming motion comes from the ram. Clamp wedges lock each die case so the set can be changed quickly.'],
-  [/^dI\d+$/,'Carbide die insert','Supports the shank and forms the underside of the head; its bore sets the blank diameter at this station.','Stationary','Tungsten carbide keeps its size under very high pressure. It is shrink-fitted into a steel case that holds it in compression so it does not crack.'],
-  [/^(dC|dH)\d+$/,'Die case','Steel case that holds the carbide insert in compression and locates it in the die block.','Stationary','Shrink fit: the case is heated, the insert dropped in, and the case grips it as it cools.'],
-  [/^dK\d+$/,'Die collar','Carbide collar at the die face; the head is formed against it.','Stationary','Its face becomes the bearing face under the bolt head.'],
-  [/^pn\d+$/,'Punch','Pushes the blank into the die and forms the head shape of this station.','Reciprocating with the ram','Each punch carries the next head preform, so six blows take the wire to the finished head in steps small enough not to fold or crack the metal.'],
-  [/^(pc|pq)\d+$/,'Punch holder','Clamps the punch to the ram block and lets it be set to the right length.','Reciprocating with the ram','Shims or wedges behind the holder adjust each punch so all six reach their correct depth on the same stroke.'],
-  [/^pin\d+$/,'Knock-out pin','Pushes the formed blank back out of the die after the blow.','Linear, cam-driven','A cam drives the pins forward once the punches have started back, so every blank comes out to the transfer fingers at the same moment.'],
-  [/^kickBox$/,'Knock-out drive housing','Houses the knock-out cam, levers and the drive shaft behind the die block.','Stationary housing, moving parts inside','The knock-out shaft is geared to the crankshaft, so knock-out always happens at the same crank angle.'],
-  [/^(ramBlk|ramBody)$/,'Ram (header slide)','Carries all the punches in line with the dies.','Reciprocating linear motion on gibs','Driven by the crankshaft through the connecting rod. It slows to a stop at front dead centre, which is where the forming is finished.'],
-  [/^mGib$/,'Ram gibs','Guide the ram so the punches stay on the die centres.','Stationary','Gib clearance is set tight: any sideways play shows up as an off-centre head.'],
-  [/^conrod$/,'Connecting rod','Links the crank pin to the ram.','Swinging in one plane','Turns the crank rotation into the back-and-forth ram stroke. Here the rod is four strokes long.'],
-  [/^crank$/,'Crankshaft','Main shaft; its crank throw sets the ram stroke.','Continuous rotation','One turn is one machine cycle and one finished blank. Stroke = 2 \u00d7 crank radius.'],
-  [/^(fly|flyHole|flyMark)$/,'Flywheel','Stores energy between blows and gives it up during forming.','Continuous rotation, '+CF_G+' times crank speed','It sits on the pinion shaft, which turns '+CF_G+' times faster than the crank. Stored energy goes with the square of speed, so the same wheel holds about '+CF_G*CF_G+' times more energy than it would on the crankshaft, and its speed drops only a few percent at each blow. The motor tops it up between blows.'],
-  [/^pko\d$/,'Punch knock-out','Keeps the blank at the die face as the punch pulls back.','Slides inside the punch, once per stroke','A head formed in a punch cavity, or a socket or nut pocket formed on a punch pin, grips the punch. As the ram starts back, this pin (a stripper sleeve round the socket pin, or a centre pin through a nut pocket pin) stays on the blank until it is clear of the punch, then goes home before the fingers grip. The die knock-out only pushes the blank out once the punch knock-out is out of the way.'],
-  [/^koCase$/,'Cam case','Encloses the knock-out cams in an oil bath.','Fixed','The knock-out cam shaft, rollers and push rods run inside a closed, oil-filled case behind the die block. The section view cuts it open.'],
-  [/^(paySwift|payRing|payFoot)$/,'Payoff swift','Cage that holds the wire coil on its turntable.','Turns with the coil','Vertical bars round the coil keep the wraps in place while the wire is pulled off from the top.'],
-  [/^payArm$/,'Overhead pay-off arm','Guide sheave above the coil centre.','Fixed; sheave turns','The wire lifts off the coil over a sheave on a gooseneck arm, so it comes off without twisting or snagging, then runs level to the machine.'],
-  [/^descaler|^descPl|^descRolls$/,'Roller straightener and descaler','Bends the wire to take out the coil curve and crack off mill scale.','Rollers turn with the wire','Offset rollers bend the wire back and forth so the brittle oxide scale cracks off before the wire reaches the straightener and the dies.'],
-  [/^koCam$/,'Knock-out cam shaft','Times the knock-out of every station.','Turns once per stroke with the crank','One cam per station behind the die block. The cam profile is the pin stroke: out with the blank as the punch pulls back (0.60 to 0.80 of the turn), held while the fingers grip, back before the next transfer. Big base circles keep the pressure angle on the rollers down.'],
-  [/^koRod\d$/,'Knock-out follower and push rod','Pushes the knock-out pin.','Slides back and forth once per stroke','A roller follower riding its cam; the push rod passes through the knock-out housing to the pin, which pushes the blank out of the die.'],
-  [/^koSide$/,'Side shaft','Drives the cam shaft from the crankshaft.','Turns with the crank','Bevel gears at both ends turn the drive through 90 degrees, 1:1, so the cams stay in step with the ram.'],
-  [/^(koGuide|koSideBrg)$/,'Follower guide and shaft bearings','Guide the push rods and hold the side shaft.','Fixed','Keep the rods in line with the pins and the side shaft at a fixed position.'],
-  [/^bullGear$/,'Bull gear','Drives the crankshaft from the pinion.','Turns with the crank','The large gear on the crankshaft: '+CF_G+':1 reduction from the fast flywheel shaft to the slow crank. Gearing lets a small, fast flywheel carry the forming energy.'],
-  [/^(pinion|pinShaft)$/,'Pinion and flywheel shaft','Carries the flywheel and drives the bull gear.','Continuous rotation, opposite to the crank','A '+CF_NP+'-tooth pinion meshing with the bull gear. It turns the opposite way to the crank, '+CF_G+' times as fast.'],
-  [/^pinBrg$/,'Pinion shaft bearings','Hold the flywheel shaft at a fixed centre distance from the crankshaft.','Fixed','Pillow blocks tied back to the crank bearings, so the gear mesh stays at the right centre distance under load.'],
-  [/^motor$/,'Main motor','Drives the flywheel through V-belts.','Continuous rotation','Sized for the average power, not the peak: the flywheel covers the peaks.'],
-  [/^(pulley|belts)$/,'V-belt drive','Transmits motor power to the flywheel.','Continuous rotation','Belts also slip under an overload and protect the drive.'],
-  [/^(payCoil|payStand|payWire)$/,'Wire coil and payoff','Coil of drawn, coated wire on a turntable.','Turns as the wire is drawn off','The coating (phosphate and soap, or a polymer) is the forming lubricant.'],
-  [/^mPort$/,'Wire port','Framed opening where the wire enters the closed housing.','Stationary',''],
-  [/^mOut$/,'Discharge opening','Framed opening where the conveyor brings the finished blanks out.','Stationary',''],
-  [/^wire$/,'Wire','Drawn wire entering the machine.','Fed forward intermittently','Its diameter is close to the shank diameter of the bolt.'],
-  [/^straight$/,'Straightener rolls','Take the coil curvature out of the wire.','Idle rotation','Staggered rolls bend the wire back and forth slightly past yield so it comes out straight.'],
-  [/^(fr0|fr1|feedBox|feedLeg)$/,'Feed rolls','Grip the wire and push a set length up to the stop on every cycle.','Intermittent rotation','The fed length sets the slug volume, which must equal the finished part plus any trim scrap.'],
-  [/^wguide$/,'Wire guide and quill','Guides the wire to the cut-off.','Stationary','The quill is the fixed half of the shear.'],
-  [/^stop$/,'Wire stop','Sets how much wire is fed before the cut.','Stationary (adjustable)','Moving the stop changes the slug length.'],
-  [/^(knife|kslide)$/,'Cut-off knife','Shears the slug off the wire and carries it to die 1.','Sliding across the die face, cam-driven','Shear, carry, hold until punch 1 takes the slug, then return for the next feed.'],
-  [/^(fg\d|fp\d+[ab]|tfBar|tfHouse)$/,'Transfer fingers','Grip each blank after knock-out and carry all of them one station on together.','Cam-driven: grip, carry, open, lift, return, lower','Each pair opens as its punch picks the blank up; the carriage then lifts the fingers clear of the punches and runs back.'],
-  [/^ring$/,'Trim scrap','Ring sheared off the round head by the hex trim die.','Falls clear','Its volume is part of the slug.'],
-  [/^wad$/,'Pierce slug','Web punched out of the nut centre.','Falls through the die','Its volume is part of the slug.'],
-  [/^(conv|convBelt)$/,'Discharge conveyor','Carries finished blanks out of the machine.','Continuous','Blanks drop on it from the last station.'],
-  [/^(cab[A-Za-z]*\d*|pvLids|pvHood|pvSlots|pvDuct)$/,'Wet-process cabinet','Stainless cabinet that houses the tanks and dryer, with lids, doors, controllers and the extraction back splash.','Stationary',''],
-  [/^(pvCurt\d|pvPost|pvHmi|pvHmiS|pvHmiB|pvStk\w*|pvCond|pvElec)$/,'Line controls','Touch-screen HMI with a stack light, light curtains at the ends and the electrical panel.','Stationary',''],
-  [/^(hoodFr|hoodTop|hoodGlass|hoodMesh)$/,'Die-area hood','Sloping steel guard with two rows of windows, and a mesh over the opening in the roof. The operator looks down through it onto the dies and the transfer.','Stationary (interlocked)','The machine will not run with a lid or door open.'],
-  [/^(koAdj|koStud)$/,'Knock-out adjusting block','One adjusting stud per station sets how far its knock-out pin pushes the blank out.','Stationary (set per job)','The two jam nuts lock the setting; the studs are set when the tools are changed.'],
-  [/^lubeLines$/,'Lubrication lines','Brass lines from the oil manifold to every station.','Stationary','Forming oil floods the dies and punches on every stroke.'],
-  [/^(ramAdj|ramAdjS)$/,'Punch slide adjusters','Orange brackets on the ram with a screw and block per station to shift each punch onto its die centre.','Moves with the ram','Punch-to-die alignment is set station by station, then locked.'],
-  [/^(platform|platRail)$/,'Operator platform','Deck, steps and handrails in the set-back of the front, beside the dies.','Stationary','The operator works on the dies from here through the lids on top.'],
-  [/^(eCab|eCabDoor|eCabH|eCabL|eCabS|eTray)$/,'Electrical cabinet','Main drive inverter, PLC and switchgear, cabled to the machine overhead.','Stationary',''],
-  [/^nfPort$/,'Drive housing','Closed housing over the flywheel and gears of the nut former, with a round inspection port.','Stationary',''],
-  [/^(nfRack|nfRolls)$/,'Pre-straightener','Grooved rollers that take the coil set out of the wire before the feed rolls.','Rollers turn with the wire',''],
-  [/^pBeacon$/,'Stack light','Shows the machine state: running, stopped or fault.','Stationary',''],
-  [/^(tonM|tonF|tonB)$/,'Load monitor','Watches the forming load of every blow and stops the machine if a punch breaks or a blank is missing.','Stationary',''],
-  [/^(panel|panelS|pFrame|pGreen|pKnobs|pBeacon|pCable|pButtons|cf_disp)$/,'Control panel','Start, stop and emergency stop; the display shows strokes per minute.','Stationary',''],
-  [/^(mShell|mShellR|mDoors|mLouv|mHandles|mVent|mEyes|cf_name|cf_warn|cf_logo)$/,'Drive housing','Closes in the flywheel, gears, belts, motor and crankshaft, with service doors, louvres and a roof vent.','Stationary','Keeps people clear of the moving drive, keeps oil mist in and noise down.'],
-  [/^(mBed|mBedL|mSkid|mPed|mCheek|mBear)$/,'Machine frame','Cast frame that holds the crankshaft bearings, ram guides and die block in line.','Stationary','The frame stretches slightly at every blow; its stiffness decides how repeatable the head height is.'],
-  [/^(xt_|xb|x)/,'Exit table and basket','Collects the finished blanks.','Stationary','']
-];
-const hiddenIds=new Set();let pickId=null,pickBox=null;
-CF_INFO.push([/^dF\d$/,'Die face ring','Ground ring at the mouth of the die; the blank lies flat against it.','Stationary',''],[/^(mDeck|gGuard|hood\w*)$/,'Guard hood','Keeps hands and oil spray away from the moving slide; its doors stop the machine when they are opened.','Doors slide open for tool changes',''],[/^mist$/,'Oil-mist filter','Draws the oil mist out of the hood and cleans the air.','Fan turns all the time',''],[/^brand$/,'Service covers','Cover the lubrication points and the drive on the operator side.','Stationary',''],[/^piping$/,'Oil and air lines','Bring forming oil to the dies and air to the clutch.','Stationary',''],[/^payTable$/,'Pay-off turntable','Carries the wire coil and turns as the wire is pulled off.','Turns with the wire',''],[/^paySheave$/,'Guide wheel','Leads the wire from the coil to the straightener.','Turns with the wire',''],[/^sr[AB]\d$/,'Straightener rolls','Bend the wire back and forth until it is straight.','Turn with the wire','Two sets at right angles to each other.'],[/^oilUnit$/,'Oil unit','Tank, pumps and filter for forming oil and lubrication.','Pumps run all the time',''],[/^dispF$/,'Counter','Shows the number of parts made.','','']);
-CF_INFO.push([/^cv_drv$/,'Drive covers','Sheet-steel covers over the slide, the crank, the flywheel and the motor.','Stationary',''],[/^cv_tool$/,'Tool covers','Guards over the dies and the knock-out. The hatch with the clear grid is lifted to change tools.','Hatch opens for tool changes',''],[/^cv_pan$/,'Oil pan','Black pan under the machine that catches the forming oil, with the tray for the slugs punched out of the nuts.','Stationary',''],[/^koNuts$/,'Knock-out adjusting nuts','One nut and stud per station sets how far the pin behind the die pushes.','Set by hand',''],[/^fr\d$/,'Feed rolls and gears','Four grooved rolls, geared together, push the wire in by one blank length per stroke.','Turn step by step',''],[/^feedBox$/,'Feed roll housing','Steel box that carries the feed rolls; air cylinders press the upper rolls on the wire.','Stationary','']);
-const partId=id=>id.split(ID_SEP)[0],cfInfo=id=>CF_INFO.find(r=>r[0].test(partId(id)));
-function cfPosText(id){id=partId(id);
-  const o=curQ&&curQ.P&&curQ.P[id];if(!o)return'At its home position';
-  if(/^(fly|pinion|pinShaft)/.test(id))return'Flywheel '+Math.round(cfFlyRpm(cfDrive(ps),moduleState('cf',ps,T).p))+' rpm';
-  if(id==='crank'||id==='bullGear')return'Crank angle '+Math.round(((o.rx||0)*180/Math.PI%360+360)%360)+'\u00b0';
-  if(id==='ramBlk'||id==='ramBody'||/^p[ncq]\d/.test(id)){const r=curQ.P.ramBlk;return'Ram '+fmtLen(r?r.y||0:0,1)+' back from front dead centre';}
-  if(/^pko\d/.test(id)){const i=+id.slice(3),Z=cfLayout(D,ps);return'Out '+fmtLen(cfPkoS(curP||0,Z,i),1)+' of '+fmtLen(Z.pko[i]?Z.pko[i].h:0,1)+' from the punch';}
-  if(/^pin\d/.test(id))return'Pin tip '+fmtLen(Math.max(0,(o.y||0)+(D.family==='bolt'?1.6*D.L:2*D.m)),1)+' from the die bottom';
-  if(/^(fp|fg)/.test(id)||id==='tfBar'){if(!S.prod)return'Fingers follow the blank from station to station';const Z=cfLayout(D,ps),tr=cfTransfer(Z,cfProdTiming(ps),curP);return'Carriage '+fmtLen(tr.dx,1)+' forward of home; fingers lifted '+fmtLen(tr.lz,1);}
-  if(id==='knife')return'Knife at '+fmtLen(o.x||0,1)+' along the stations';
-  if(id==='conrod')return'Rod angle '+((o.rx||0)*180/Math.PI).toFixed(1)+'\u00b0';
-  return'Stationary';
-}
-function pickShow(){
-  const el=$('pick');if(!el)return;if(!pickId){el.hidden=true;if(pickBox)pickBox.visible=false;return;}
-  if(pickId.slice(0,3)==='bm:'){if(pickBox)pickBox.visible=false;bmPickShow(el);return;}
-  const r=cfInfo(pickId)||[null,'Machine part','','',''];
-  el.hidden=false;
-  el.innerHTML='<div class="pick-h"><b>'+r[1]+'</b><button type="button" class="pick-x" data-pk="close" aria-label="Close">\u2715</button></div>'
-    +'<dl class="spec"><dt>Function</dt><dd>'+r[2]+'</dd><dt>Movement</dt><dd>'+r[3]+'</dd><dt>Now</dt><dd id="pick-pos">'+cfPosText(pickId)+'</dd></dl>'
-    +(r[4]?'<p class="sw-note">'+r[4]+'</p>':'')
-    +'<div class="pick-b"><button type="button" class="btn ghost" data-pk="hide">Hide this</button><button type="button" class="btn ghost" data-pk="all"'+(hiddenIds.size?'':' disabled')+'>Show all ('+hiddenIds.size+' hidden)</button></div>';
-}
-function pickIdsOf(id){const r=cfInfo(id);return r?Object.keys(equipMeshes).filter(k=>r[0].test(partId(k))):[id];}
+const hiddenIds=new Set();let pickId=null;
+function pickShow(){const el=$('pick');if(!pickId)el.hidden=true;else bmPickShow(el);}
 const _ray=new THREE.Raycaster(),_ndc=new THREE.Vector2();
 function pickAt(cx,cy){
-  if(!((S.tab==='cf'||S.tab==='cn')&&modActive()))return;
-  const rc=$('gl').getBoundingClientRect();_ndc.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1);_ray.setFromCamera(_ndc,camera);if(S.tab==='cn')return;
-  if(S.tab==='cf'&&BMC){pickId=bmPick(_ray);pickShow();hudDirty=true;return;}
-  const objs=Object.values(equipMeshes).filter(m=>m.visible);
-  const hits=_ray.intersectObjects(objs,false).filter(h=>{const pl=h.object.material&&h.object.material.clippingPlanes;return!pl||!pl.length||pl.every(q=>q.distanceToPoint(h.point)>=0);});
-  let id=null;if(hits.length){const o=hits[0].object;id=Object.keys(equipMeshes).find(k=>equipMeshes[k]===o)||null;}
-  pickId=id;
-  if(id){if(!pickBox){pickBox=new THREE.BoxHelper(undefined,0xE87722);pickBox.material.depthTest=false;pickBox.material.transparent=true;pickBox.renderOrder=12;scene.add(pickBox);}}
-  pickShow();
+  if(S.tab!=='cf'||!modActive()||!BMC)return;
+  const rc=$('gl').getBoundingClientRect();_ndc.set((cx-rc.left)/rc.width*2-1,-(cy-rc.top)/rc.height*2+1);_ray.setFromCamera(_ndc,camera);
+  pickId=bmPick(_ray);pickShow();hudDirty=true;
 }
-function pickTick(){
-  if(pickId&&pickId.slice(0,3)==='bm:'){if(!(S.tab==='cf'&&modActive())){pickId=null;pickShow();}return;}
-  if(!pickBox)return;const m=pickId&&equipMeshes[pickId];
-  if(!m||!(S.tab==='cf'&&modActive())){pickBox.visible=false;if(pickId&&!m){pickId=null;pickShow();}return;}
-  pickBox.visible=true;pickBox.setFromObject(m);
-  if(!(pickTick.n=(pickTick.n||0)+1)||pickTick.n%6===1){const pp=$('pick-pos');if(pp)setTx(pp,cfPosText(pickId));}
-}
-function applyHidden(){hiddenIds.forEach(id=>{const m=equipMeshes[id];if(m)m.visible=false;});}
+function pickTick(){if(pickId&&!(S.tab==='cf'&&modActive())){pickId=null;pickShow();}}
 
 function htBuildDiag(){
   const svg=$('ht-diag');if(!svg)return;const c=HTV.c,x0=34,x1=292,y0=8,y1=124,Cm=1.0,Tm=1000;
@@ -14076,64 +13582,18 @@ function thLive(ms){      /* v2.5 cylindrical roller: thread depth, gap, force n
   const F=a.on?K.F*Math.sqrt(Math.max(a.f,.02)):0;
   el.innerHTML='Thread depth <b>'+Math.round(100*a.f)+'%</b> \u00b7 '+(a.on?'dies in contact':'dies clear by '+fmtLen(Math.max(0,gap),1))+'<br>Rolling force now '+fN(F)+' \u00b7 blank '+(a.on?K.rpmB+' rpm':'stopped');
 }
-function cfStationStatus(ps,T,j,p){
-  const C=cfBlows(ps);
-  if(j===0){if(p<CF_PT.kc0)return['Slug held in cutter','i'];if(p<CF_PT.kc1)return['Carry slug to die 1','m'];if(p<T.kr0)return['Hold for punch 1','i'];if(p<T.kr1)return['Cutter returns','m'];
-    if(p<T.fd0)return['Idle','i'];if(p<T.fd1)return['Wire feed to stop','m'];if(p<CF_PT.sh0)return['Wire at stop','i'];if(p<CF_PT.sh1)return['Shear','f'];return['Slug held in cutter','i'];}
-  const b=C.B[T.keys[j]];
-  if(j>1&&p<CF_PT.tf1)return['Transfer in','m'];if(j===1&&p<CF_PT.kc1)return['Slug arriving','m'];
-  if(p<b.pPush)return['Waiting for punch','i'];if(p<b.pSeat)return['Pushed into die','m'];if(p<.5)return['Forming','f'];
-  if(p<CF_PT.ko0)return['Punch returning','i'];if(p<CF_PT.ko1)return['Knock-out','m'];if(p<CF_PT.gr0)return['Out of die','i'];return['Gripped by fingers','m'];
-}
 function cfSpm(){return cfSpmOf(D);}
 const Jfmt=J=>S.units==='metric'?(J>=1000?(J/1000).toFixed(2)+' kJ':Math.round(J)+' J'):Math.round(J*0.7376)+' ft\u00b7lbf';
 const kNfmt=kN=>S.units==='metric'?Math.round(kN)+' kN':(kN/8.896).toFixed(1)+' tonf';
-function cfLive(ms){
-  const sum=$('cfm-sum');if(!sum||!ms)return;
-  const T=cfProdTiming(ps),L=cfStationLoads(ps),p=ms.p,u=p,ang=Math.round(u*360)%360,C=cfBlows(ps),ry=cfRamY(C.S,2*Math.PI*u);
-  const ki=ms.stage.key==='eject'?T.NL+1:Math.max(0,T.keys.indexOf(ms.stage.key));
-  const load=S.prod?cfLoadAt(L,ps,p,null):(ki>=1&&ki<=T.NL?cfLoadAt(L,ps,p,ki):0);
-  let phase=p<CF_PT.tf1?'Transfer':p<T.pO?'Punches pick up the blanks':p<.5?'Forming':p<CF_PT.ko0?'Ram returning':p<CF_PT.ko1?'Knock-out':'Fingers grip';
-  const made=S.prod?ms.idx+(p>.3?1:0):(ms.stage.key==='eject'&&p>.3?1:0);
-  sum.innerHTML='<b>'+phase+'</b> \u00b7 crank '+ang+'\u00b0 \u00b7 cycle '+Math.round(p*100)+'%<br>Ram '+fmtLen(ry,1)+' from front dead centre \u00b7 load '+kNfmt(load)+'<br>'+cfSpm()+' strokes/min \u00b7 flywheel '+Math.round(cfFlyRpm(cfDrive(ps),p))+' rpm \u00b7 blanks made this run: '+made;
-  for(let j=0;j<=T.NL;j++){const r=$('cfm-r'+j);if(!r)continue;let t,c;
-    if(S.prod){[t,c]=cfStationStatus(ps,T,j,p);}
-    else if(j===ki){if(j===0){t=ms.stage.key==='cut'?'Feed and shear':'\u2014';c='m';}else{const f=cfFormF(ms.stage.key,ps,p);t=p<.5?(f>0?'Forming':'Blank arriving'):p<.8?'Knock-out':'Gripped';c=p<.5&&f>0?'f':'m';}}
-    else{t='Empty';c='e';}
-    r.className='cfm-'+c;r.cells[2].textContent=t;}
-  const cur=$('cf-cur');if(cur){const x=(70+242*u).toFixed(1);cur.setAttribute('x1',x);cur.setAttribute('x2',x);}
-}
-function cfTimingSVG(L,T,C){
-  const x0=70,x1=312,W=x1-x0,A=p=>x0+W*clamp(p,0,1),yR0=8,yR1=64;let s='';
-  s+='<g style="font:600 9px Barlow,sans-serif;fill:var(--ink2)">';
-  [0,90,180,270,360].forEach(a=>{const x=x0+W*a/360;s+='<line x1="'+x+'" x2="'+x+'" y1="'+yR0+'" y2="'+(84+12*(7+T.NL)-14)+'" style="stroke:var(--line)" stroke-width="1"/><text x="'+x+'" y="'+(84+12*(7+T.NL)-4)+'" text-anchor="middle">'+a+'\u00b0</text>';});
-  s+='<text x="4" y="'+(yR0+10)+'">Ram</text><text x="4" y="'+(yR0+21)+'" style="font-weight:500">back</text><text x="4" y="'+(yR1-2)+'" style="font-weight:500">front</text>';
-  /* load area and ram curve */
-  let pa='M'+x0+' '+yR1,pr='';const Sx=C.S;
-  for(let n=0;n<=180;n++){const u=n/180,p=u,th=2*Math.PI*u,ry=cfRamY(Sx,th),x=(x0+W*u).toFixed(1);
-    pr+=(n?'L':'M')+x+' '+(yR1-(yR1-yR0)*ry/Sx).toFixed(1);
-    const ld=L.peakTotal>0?cfLoadAt(L,ps,p,null)/L.peakTotal:0;pa+='L'+x+' '+(yR1-(yR1-yR0)*.95*ld).toFixed(1);}
-  pa+='L'+x1+' '+yR1+'Z';
-  s+='<path d="'+pa+'" style="fill:var(--orange);opacity:.35"/><path d="'+pr+'" style="fill:none;stroke:var(--navy)" stroke-width="1.6"/>';
-  const rows=[['Wire feed',[[T.fd0,T.fd1,'m']]],['Cut-off',[[CF_PT.kc0,CF_PT.kc1,'m'],[T.kr0,T.kr1,'m'],[CF_PT.sh0,CF_PT.sh1,'f']]],
-    ['Transfer',[[CF_PT.tf0,CF_PT.tf1,'m'],[T.lf1,T.lw0,'m']]],['Finger lift',[[T.lf0,T.lw1,'p']]],
-    ['Fingers shut',[[0,T.open[1][0],'p'],[CF_PT.gr0,1,'p']]],['Knock-out',[[CF_PT.ko0,CF_PT.ko1,'m']]]];
-  L.st.forEach((o,k)=>{const b=C.B[o.key];rows.push(['S'+(k+1)+' '+o.label.split(' ')[0].toLowerCase(),[[b.pPush,b.pSeat,'p'],[b.pSeat,.5,'f']]]);});
-  const col={m:'#8fa9c7',p:'#2a9d8f',f:'var(--orange)'};
-  rows.forEach((r,i)=>{const y=74+12*i;s+='<text x="4" y="'+(y+8)+'">'+r[0]+'</text><rect x="'+x0+'" y="'+(y+1)+'" width="'+W+'" height="8" style="fill:var(--bg3)"/>';
-    r[1].forEach(q=>{const a=A(q[0]),b=A(q[1]);if(b>a)s+='<rect x="'+a.toFixed(1)+'" y="'+(y+1)+'" width="'+(b-a).toFixed(1)+'" height="8" rx="1.5" style="fill:'+col[q[2]]+'"/>';});});
-  s+='</g><line id="cf-cur" x1="'+x0+'" x2="'+x0+'" y1="'+yR0+'" y2="'+(84+12*(7+T.NL)-14)+'" style="stroke:var(--ink)" stroke-width="1.4"/>';
-  return s;
-}
 function cfMonitorHTML(){
-  const L=cfStationLoads(ps),T=cfProdTiming(ps),C=cfBlows(ps);
+  const L=cfStationLoads(ps),T=cfProdTiming(ps);
   let h='<div class="ht-h">Station monitor</div><div class="cfm-sum" id="cfm-sum"></div>';
   h+='<div class="tscroll"><table class="cfm"><thead><tr><th>Stn</th><th>Operation</th><th>Now</th><th>Peak load</th></tr></thead><tbody>';
   h+='<tr id="cfm-r0"><td>CO</td><td>Cut-off</td><td class="cfm-st"></td><td>\u2014</td></tr>';
   L.st.forEach((o,k)=>{h+='<tr id="cfm-r'+(k+1)+'"><td>S'+(k+1)+'</td><td>'+o.label+'</td><td class="cfm-st"></td><td>'+kNfmt(o.kN)+'</td></tr>';});
   h+='</tbody></table></div>';
   if(S.prod){
-    h+='<div class="ht-h">Cam timing, one crank turn</div><svg id="cf-tim" class="ht-svg" viewBox="0 0 320 '+(84+12*(7+T.NL))+'" role="img" aria-label="Timing chart of ram, feed, cut-off, transfer, knock-out and forming over one crank turn">'+cfTimingSVG(L,T,C)+'</svg>';
+    h+='<div class="ht-h">Cam timing, one crank turn</div><svg id="cf-tim" class="ht-svg" viewBox="0 0 320 '+(84+12*(7+T.NL))+'" role="img" aria-label="Timing chart of ram, feed, cut-off, transfer, knock-out and forming over one crank turn">'+bmTimingSVG(L)+'</svg>';
     h+='<div class="ht-leg"><span><i style="background:var(--navy)"></i>Ram position</span><span><i style="background:var(--orange)"></i>Total load</span><span><i style="background:#8fa9c7"></i>Moving</span><span><i style="background:#2a9d8f"></i>Pushed in</span><span><i style="background:var(--orange)"></i>Forming</span></div>';
   }else h+='<p class="sw-note">Turn on <b>Continuous production</b> to load every station and see the cam timing of a running machine.</p>';
   const rows=[],R=(k,v,c)=>rows.push('<dt>'+k+'</dt><dd'+(c?' class="'+c+'"':'')+'>'+v+'</dd>');
