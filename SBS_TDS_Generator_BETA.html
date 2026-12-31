@@ -1,5 +1,19 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.26.0 (V_D21) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.27.0 (V_D22) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D22 changelog — STATUS OF TDS filter:
+     #1  FEATURE. New dropdown "Status of TDS" above "Standard" in Step 1:
+         ALL STANDARDS (default) or APPROVED ONLY. A standard is approved when
+         the checkbox "Reviewed and Approved" (Sheet 1, column T) is ticked.
+         APPROVED ONLY limits the Standard list, the Type of Part list, the
+         search and both picture-tile grids to approved standards.
+         In the Standard list and on the tiles, approved standards are bold and
+         the others are italic.
+     #2  If a part-number look-up or a link opens a standard that is not
+         approved while APPROVED ONLY is set, the filter goes back to ALL
+         STANDARDS and a note says so.
+     Compare, Standard Data Sheet and Identify Part still list all standards.
+     The data sheet and the PDF do not show the status.
+     Requested by user (2026-12-31). -->
 <!-- V_D21 changelog — print the unit of measure on dimensions:
      #1  FEATURE. Sheet 5 has a Unit column, but dimension values were printed
          as a bare number ("4.500"). New helper dimValWithUnit() appends the
@@ -1030,7 +1044,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>SBS Fastener TDS Generator — Live Version 1.26.0</title>
+<title>SBS Fastener TDS Generator — Live Version 1.27.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -1654,6 +1668,9 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   color:var(--gray-500);margin-bottom:8px;}
 .filter-block-answer{flex:0 1 300px;padding-left:18px;border-left:2px solid var(--gray-200);}
 .filter-block-answer .filter-block-cap{color:var(--orange);}
+.filter-block-answer .tds-status-row{margin-bottom:12px;}   /* V_D22 */
+.tds-status-note{font-size:12px;color:var(--gray-500);line-height:1.35;}
+.tds-status-note:empty{display:none;}
 .sbs-card-count{font-weight:600;color:var(--gray-500);font-size:12px;margin-left:6px;
   text-transform:none;letter-spacing:0;}
 .sbs-selected-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -1705,6 +1722,8 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 .sbs-card-img.sbs-card-img-err img{display:none;}
 .sbs-card-cap{margin-top:6px;font-size:12px;font-weight:600;text-align:center;
   color:var(--navy);line-height:1.25;}
+.sbs-card.std-approved .sbs-card-cap{font-weight:800;}                       /* V_D22 */
+.sbs-card.std-unapproved .sbs-card-cap{font-weight:400;font-style:italic;}
 .sbs-card-check{position:absolute;top:6px;right:6px;z-index:5;background:#fff;
   border:1px solid var(--gray-300,#ccc);border-radius:4px;padding:2px;display:flex;
   cursor:pointer;}
@@ -1742,7 +1761,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="12" cy="12" r="10"/>
         </svg>
-        Live Version 1.26.0
+        Live Version 1.27.0
       </div>
     </div>
 
@@ -1803,7 +1822,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   <div style="flex:1;">
     <div class="header-title">
       Fastener Technical Data Sheet (TDS) &amp; Inspection Plan (IP) Generator
-      <span class="header-badge" id="liveVersionBadge">Live Version 1.26.0</span>
+      <span class="header-badge" id="liveVersionBadge">Live Version 1.27.0</span>
     </div>
   </div>
   <div class="header-actions">
@@ -1879,6 +1898,17 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
           </div>
         </div>
         <div class="filter-block filter-block-answer">
+          <!-- V_D22: approval filter -->
+          <div class="filter-row tds-status-row">
+            <div class="filter-group">
+              <label>Status of TDS <button class="tip-btn" tabindex="0">i<span class="tip">Choose APPROVED ONLY to see only the standards that SBS has reviewed and approved. In the Standard list, approved standards are bold. The others are italic.</span></button></label>
+              <select id="tdsStatus" autocomplete="off" onchange="onTdsStatusChange()">
+                <option value="all" selected>ALL STANDARDS</option>
+                <option value="approved">APPROVED ONLY</option>
+              </select>
+              <div class="tds-status-note" id="tdsStatusNote" role="status"></div>
+            </div>
+          </div>
           <div class="filter-row">
             <div class="filter-group">
               <label>Standard <button class="tip-btn" tabindex="0">i<span class="tip">Select the consensus standard to build TDS.</span></button></label>
@@ -2316,6 +2346,9 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
       <strong>From an SBS Part #</strong> — paste a part number and the tool decodes it
       back into its attributes and pre-fills the form. Anything the part number does not
       encode is flagged so you can confirm it.</p>
+      <p><strong>Status of TDS</strong> — choose APPROVED ONLY to see only the standards
+      that SBS has reviewed and approved. In the Standard list and on the picture tiles,
+      approved standards are <strong>bold</strong> and the others are <em>italic</em>.</p>
     </div>
     <div class="bp-card">
       <h3>✅ Inspection Plan</h3>
@@ -2370,7 +2403,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 // ════════════════════════════════════════════════════════════════
 //  LIVE VERSION — keep in sync with the header comment at each build
 // ════════════════════════════════════════════════════════════════
-const LIVE_VERSION = '1.26.0';
+const LIVE_VERSION = '1.27.0';
 
 document.title = `SBS Fastener TDS Generator — Live Version ${LIVE_VERSION}`;
 (function stampLiveVersion() {
@@ -3166,6 +3199,7 @@ function buildIndexes() {
       standardCardImg: row['StandardCardImg'] || '',   // vB12: Step-1 standard card image
       catalogCardImg:  row['CatalogCardImg']  || '',   // vB12: Step-1 category card image
       sectionOrder: row['SectionOrder']     || '',
+      approved: String(row['Reviewed and Approved'] || '').trim().toUpperCase() === 'TRUE',   // V_D22: Sheet 1 checkbox
       raw: row
     };
   }
@@ -3438,8 +3472,56 @@ function getAllCatNames() {
   return [...cats].filter(Boolean).sort();
 }
 
-function getStandardsForCat(catName, uom) {
+// V_D22: Step-1 approval filter ("Status of TDS").
+function approvedOnly() {
+  const el = document.getElementById('tdsStatus');
+  return !!el && el.value === 'approved';
+}
+function statusAllows(sm) { return !approvedOnly() || sm.approved; }
+function setTdsStatusNote(msg) {
+  const el = document.getElementById('tdsStatusNote');
+  if (el) el.textContent = msg || '';
+}
+function emptyApprovedNote() {
+  return approvedOnly() && !Object.values(STANDARD_MAP).some(sm => sm.approved)
+    ? 'No standard is approved yet. Choose ALL STANDARDS to see the full list.' : '';
+}
+// The user changed the filter. Keep the chosen standard and its data sheet if it is
+// still in the list. If not, clear it and say so.
+function onTdsStatusChange() {
+  const keep = document.getElementById('standard').value;
+  const sm   = keep ? getStdById(keep) : null;
+  const q    = (document.getElementById('searchBar').value || '').trim();
+  if (sm && statusAllows(sm)) {
+    populateTypeDropdowns();
+    populateStandardDropdown('standard',
+      getStandardsForCat(document.getElementById('typeOfPart').value,
+                         document.getElementById('uomFilter').value), keep);
+    syncStep1Cards();
+    setTdsStatusNote('');
+    return;
+  }
+  if (q) doSearch(q);
+  else { populateTypeDropdowns(); onTypeChange(); }
+  setTdsStatusNote(emptyApprovedNote() || (sm ? sm.name + ' was cleared. It is not approved yet.' : ''));
+}
+// A part number or a link asks for these standards. If the filter hides one of them,
+// go back to ALL STANDARDS and say why.
+function ensureStatusShows(sms) {
+  setTdsStatusNote('');
+  const hidden = sms.filter(sm => sm && !statusAllows(sm));
+  if (!hidden.length) return;
+  document.getElementById('tdsStatus').value = 'all';
+  populateTypeDropdowns();
+  setTdsStatusNote('Changed to ALL STANDARDS. ' + (hidden.length === 1
+    ? hidden[0].name + ' is not approved yet.'
+    : hidden.length + ' of the matching standards are not approved yet.'));
+}
+
+// allStatuses = true ignores the Status of TDS filter (Compare tab).
+function getStandardsForCat(catName, uom, allStatuses) {
   return Object.values(STANDARD_MAP).filter(sm => {
+    if (!allStatuses && !statusAllows(sm)) return false;   // V_D22
     if (catName && sm.catName !== catName) return false;
     if (uom && sm.uom !== uom && sm.uom !== 'Both') return false;
     return true;
@@ -3469,8 +3551,12 @@ function rebuildUI() {
 }
 
 function populateTypeDropdowns() {
-  const cats = getAllCatNames();
+  const allCats = getAllCatNames();
   ['typeOfPart','cmpTypeA','cmpTypeB'].forEach(id => {
+    // V_D22: only the Step-1 list follows the Status of TDS filter
+    const cats = id === 'typeOfPart'
+      ? allCats.filter(c => Object.values(STANDARD_MAP).some(sm => sm.catName === c && statusAllows(sm)))
+      : allCats;
     const sel = document.getElementById(id);
     const cur = sel.value;
     sel.innerHTML = '<option value="">-- Select Part Type --</option>';
@@ -3489,6 +3575,10 @@ function populateStandardDropdown(selId, stds, currentVal) {
   stds.forEach(sm => {
     const o = document.createElement('option');
     o.value = o.textContent = sm.name;
+    if (selId === 'standard') {   // V_D22: approved = bold, not approved = italic
+      o.style.fontWeight = sm.approved ? 'bold' : 'normal';
+      o.style.fontStyle  = sm.approved ? 'normal' : 'italic';
+    }
     sel.appendChild(o);
   });
   if (currentVal && stds.some(s => s.name === currentVal)) sel.value = currentVal;
@@ -4255,6 +4345,7 @@ function lookupPartNumber() {
   // selecting, otherwise setting .value to an option that isn't present is a
   // silent no-op and onStandardChange() would read an empty value (the vC04 bug).
   const uomSel = document.getElementById('uomFilter'); if (uomSel) uomSel.value = '';
+  ensureStatusShows(results.map(function (r) { return getStdById(r.name); }));   // V_D22
   if (results.length === 1) {
     const r = results[0];
     sbsPartStash = [r];
@@ -4382,6 +4473,8 @@ function onUomChange() {
 function onStandardChange() {
   const stdName = document.getElementById('standard').value;
   const sm      = stdName ? getStdById(stdName) : null;
+  // V_D22: drop a status note that is about another standard
+  if (sm && !document.getElementById('tdsStatusNote').textContent.includes(sm.name)) setTdsStatusNote('');
   // vB15 mirror: selecting a standard by ANY method (dropdown, card, search) also
   // selects its parent category, so the category card checks and the grid collapses —
   // identical to checking the standard card. This is the single shared sink, so the
@@ -6661,6 +6754,7 @@ function doSearch(q) {
   }
   const tokens = q.toLowerCase().replace(/[^a-z0-9 /]/g,' ').split(/\s+/).filter(Boolean);
   const matchedStds = Object.values(STANDARD_MAP).filter(sm => {
+    if (!statusAllows(sm)) return false;   // V_D22
     const s = (sm.name + ' ' + sm.keywords + ' ' + sm.catName).toLowerCase();
     return tokens.every(t => s.includes(t));
   });
@@ -6789,6 +6883,7 @@ function renderStandardGrid(grid, stds, selStd) {
   stds.forEach(function (sm) {
     const url = resolveImgUrl(sm.standardCardImg);
     const card = buildStep1Card(url, sm.name, (sm.name === selStd), 'standard');
+    card.classList.add(sm.approved ? 'std-approved' : 'std-unapproved');   // V_D22
     card._checkbox.addEventListener('change', function () {
       // Check commits, uncheck wipes. onStandardChange() now handles auto-selecting
       // the parent category (vB15 mirror), so both card and dropdown behave identically.
@@ -6813,7 +6908,7 @@ function syncStep1Cards() {
 
   // Base set = search + UOM (category is a *further* filter for the standard grid only,
   // so the category grid keeps showing every category that survives search + UOM).
-  let base = Object.values(STANDARD_MAP);
+  let base = Object.values(STANDARD_MAP).filter(statusAllows);   // V_D22: approval filter
   if (q.length) base = base.filter(function (sm) {
     const s = ((sm.name || '') + ' ' + (sm.keywords || '') + ' ' + (sm.catName || '')).toLowerCase();
     return q.every(function (t) { return s.includes(t); });
@@ -6904,6 +6999,7 @@ function refreshFilters() {
   populateTypeDropdowns();
   const stds = getStandardsForCat('', '');
   populateStandardDropdown('standard', stds, keepStd);  // restores keepStd if still present
+  setTdsStatusNote(emptyApprovedNote());   // V_D22: Status of TDS itself is not reset
   syncStep1Cards();
 }
 
@@ -6912,7 +7008,7 @@ function refreshFilters() {
 // ════════════════════════════════════════════════════════════════
 function syncCmpStandards(side) {
   const cat = document.getElementById('cmpType' + side).value;
-  const stds = getStandardsForCat(cat, '');
+  const stds = getStandardsForCat(cat, '', true);   // V_D22: all standards here
   populateStandardDropdown('cmpStd' + side, stds, '');
   syncCmpFields(side);
 }
@@ -7911,6 +8007,7 @@ function applyURLParams() {
     // Try StandardID lookup first
     const smById = STANDARD_MAP[stdParam];
     if (smById) {
+      ensureStatusShows([smById]);   // V_D22
       // Make sure the standard is visible in the dropdown
       populateStandardDropdown('standard',
         getStandardsForCat(document.getElementById('typeOfPart').value,
@@ -7922,6 +8019,7 @@ function applyURLParams() {
         sm.name.toLowerCase().includes(stdParam.toLowerCase()) ||
         stdParam.toLowerCase().includes(sm.id.toLowerCase()));
       if (match) {
+        ensureStatusShows([match]);   // V_D22
         populateStandardDropdown('standard',
           getStandardsForCat(document.getElementById('typeOfPart').value,
                              document.getElementById('uomFilter').value), match.name);
