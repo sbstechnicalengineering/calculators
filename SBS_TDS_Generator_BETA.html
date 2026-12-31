@@ -1,5 +1,17 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.27.0 (V_D22) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.28.0 (V_D23) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D23 changelog — "i" pop-up on the picture tiles:
+     #1  FEATURE. Each category tile and standard tile has an "i" icon at its
+         top left. Hover (or tap, or Tab key) shows a short paragraph about
+         the category or the standard. The text comes from two new columns on
+         Sheet 1: CategoryDescription (U) and StandardDescription (V).
+         A category uses the first row of that category that has text, the
+         same rule as CatalogCardImg. A tile with no text shows no icon.
+         The icon is on the tiles in Step 1, on the two pictures of the
+         selected standard, and on the category tiles in Identify Part.
+         Clicking the icon does not enlarge or select the tile.
+     The data sheet and the PDF are unchanged.
+     Requested by user (2026-12-31). -->
 <!-- V_D22 changelog — STATUS OF TDS filter:
      #1  FEATURE. New dropdown "Status of TDS" above "Standard" in Step 1:
          ALL STANDARDS (default) or APPROVED ONLY. A standard is approved when
@@ -1728,6 +1740,9 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   border:1px solid var(--gray-300,#ccc);border-radius:4px;padding:2px;display:flex;
   cursor:pointer;}
 .sbs-card-check input{width:16px;height:16px;cursor:pointer;margin:0;}
+.sbs-card .sbs-card-tip{position:absolute;top:6px;left:6px;z-index:5;width:20px;height:20px;   /* V_D23 */
+  font-size:12px;background:var(--navy);color:#fff;}
+#tipFloater.tip-wide{width:340px;max-width:calc(100vw - 16px);font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -2403,7 +2418,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 // ════════════════════════════════════════════════════════════════
 //  LIVE VERSION — keep in sync with the header comment at each build
 // ════════════════════════════════════════════════════════════════
-const LIVE_VERSION = '1.27.0';
+const LIVE_VERSION = '1.28.0';
 
 document.title = `SBS Fastener TDS Generator — Live Version ${LIVE_VERSION}`;
 (function stampLiveVersion() {
@@ -3198,6 +3213,8 @@ function buildIndexes() {
       partImg:      row['PartImg']          || row['partImg'] || '',
       standardCardImg: row['StandardCardImg'] || '',   // vB12: Step-1 standard card image
       catalogCardImg:  row['CatalogCardImg']  || '',   // vB12: Step-1 category card image
+      categoryDesc: String(row['CategoryDescription'] || '').trim(),   // V_D23: "i" text on the category tile
+      standardDesc: String(row['StandardDescription'] || '').trim(),   // V_D23: "i" text on the standard tile
       sectionOrder: row['SectionOrder']     || '',
       approved: String(row['Reviewed and Approved'] || '').trim().toUpperCase() === 'TRUE',   // V_D22: Sheet 1 checkbox
       raw: row
@@ -3798,6 +3815,7 @@ function showTip(el) {
   if (!f) return;
   f._owner = el;
   f.textContent = text.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  f.classList.toggle('tip-wide', el.classList.contains('sbs-card-tip'));   // V_D23
   f.style.display = 'block';
   f.style.opacity = '0';
   const r = el.getBoundingClientRect();
@@ -4176,7 +4194,7 @@ function renderIdentifyCategoryCards(names, selCat, onlySelected) {
   grid.innerHTML = '';
   shown.forEach(function (cat) {
     const url = resolveImgUrl(catalogImgFor(cat));
-    const card = buildStep1Card(url, cat, (cat === selCat), 'category');
+    const card = buildStep1Card(url, cat, (cat === selCat), 'category', categoryDescFor(cat));
     card._checkbox.addEventListener('change', function () {
       const sel = document.getElementById('reCategory');
       const pick = this.checked ? cat : '';
@@ -6800,8 +6818,21 @@ let sbsPartCandidates = null;    // vC04: Set of candidate standard names for a 
 let sbsPartStash = null;         // vC04: parse results awaiting a standard pick, then prefilled
 let sbsWasLocked = false;        // tracks the collapsed-lock transition for one-time scroll
 
-// Build one card element (image + caption + top-right checkbox).
-function buildStep1Card(imgUrl, label, checked, kind) {
+// V_D23: "i" icon for the top left of a tile. The pop-up itself is the shared #tipFloater.
+function cardTipBtn(text, label) {
+  if (!text) return null;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tip-btn sbs-card-tip';
+  b.setAttribute('data-tip', text);
+  b.setAttribute('aria-label', 'About ' + label + ': ' + text);
+  b.textContent = 'i';
+  b.addEventListener('click', function (e) { e.stopPropagation(); showTip(b); });   // never zoom or select
+  return b;
+}
+
+// Build one card element (image + caption + top-right checkbox + optional top-left "i").
+function buildStep1Card(imgUrl, label, checked, kind, tipText) {
   const card = document.createElement('div');
   card.className = 'sbs-card sbs-card-' + kind + (checked ? ' sel' : '');
   card.addEventListener('click', function (ev) { zoomStep1Card(card, ev); });
@@ -6828,6 +6859,8 @@ function buildStep1Card(imgUrl, label, checked, kind) {
   cap.className = 'sbs-card-cap';
   cap.textContent = label;
 
+  const tip = cardTipBtn(tipText, label);   // V_D23
+  if (tip) card.appendChild(tip);
   card.appendChild(chk);
   card.appendChild(imgWrap);
   card.appendChild(cap);
@@ -6863,11 +6896,17 @@ function catalogImgFor(catName) {
   return '';
 }
 
+// V_D23: first non-blank CategoryDescription for a category, same rule as the picture.
+function categoryDescFor(catName) {
+  for (const sm of Object.values(STANDARD_MAP)) if (sm.catName === catName && sm.categoryDesc) return sm.categoryDesc;
+  return '';
+}
+
 function renderCategoryGrid(grid, cats, selCat) {
   grid.innerHTML = '';
   cats.forEach(function (cat) {
     const url = resolveImgUrl(catalogImgFor(cat));
-    const card = buildStep1Card(url, cat, (cat === selCat), 'category');
+    const card = buildStep1Card(url, cat, (cat === selCat), 'category', categoryDescFor(cat));
     card._checkbox.addEventListener('change', function () {
       // Radio semantics: setting the single-valued #typeOfPart replaces any prior pick;
       // syncStep1Cards() (via onTypeChange→onStandardChange) re-renders and re-checks.
@@ -6882,7 +6921,7 @@ function renderStandardGrid(grid, stds, selStd) {
   grid.innerHTML = '';
   stds.forEach(function (sm) {
     const url = resolveImgUrl(sm.standardCardImg);
-    const card = buildStep1Card(url, sm.name, (sm.name === selStd), 'standard');
+    const card = buildStep1Card(url, sm.name, (sm.name === selStd), 'standard', sm.standardDesc);
     card.classList.add(sm.approved ? 'std-approved' : 'std-unapproved');   // V_D22
     card._checkbox.addEventListener('change', function () {
       // Check commits, uncheck wipes. onStandardChange() now handles auto-selecting
@@ -6899,6 +6938,7 @@ function syncStep1Cards() {
   const catGrid = document.getElementById('catCardGrid');
   const stdGrid = document.getElementById('stdCardGrid');
   if (!catGrid || !stdGrid) return;
+  hideTip();   // V_D23: the icon under the pointer is about to be redrawn
 
   const q = (document.getElementById('searchBar').value || '')
     .toLowerCase().replace(/[^a-z0-9 /]/g, ' ').split(/\s+/).filter(Boolean);
@@ -6955,6 +6995,15 @@ function syncStep1Cards() {
         if (catUrl) th += card(catUrl, (selCat || (smSel && smSel.catName) || ''));
         if (stdUrl) th += card(stdUrl, 'Standard');
         thumbs.innerHTML = th;
+        // V_D23: same "i" on the two pictures (built as elements, so sheet text is never read as HTML)
+        const selCatName = selCat || (smSel && smSel.catName) || '';
+        const thumbTips = [];
+        if (catUrl) thumbTips.push([categoryDescFor(selCatName), selCatName]);
+        if (stdUrl) thumbTips.push([smSel.standardDesc, smSel.name]);
+        thumbs.querySelectorAll('.sbs-card').forEach(function (c, i) {
+          const t = thumbTips[i] && cardTipBtn(thumbTips[i][0], thumbTips[i][1]);
+          if (t) c.insertBefore(t, c.firstChild);
+        });
       } else {
         thumbs.innerHTML = '';
       }
