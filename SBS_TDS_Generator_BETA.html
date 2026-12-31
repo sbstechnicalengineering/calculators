@@ -1,5 +1,23 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.29.0 (V_D24) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.30.0 (V_D25) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D25 changelog — Step 1 and Step 2 side by side:
+     #1  LAYOUT. Category tiles are on the left and standard tiles on the right,
+         so choosing a category no longer means scrolling down. Each side has its
+         own scroll bar. On a narrow window or a phone the two sides stack, and
+         choosing a category moves the page to the standards.
+     #2  STYLE. The heading of the step to do next is 1.5x larger and bold, with
+         an orange border around that side. The other heading is small.
+     #3  FEATURE. The comparison text (sheet 1 StandardDescription) is shown next
+         to each standard picture, so that tile no longer needs an "i".
+     #4  FEATURE. "Find a category" box above the category tiles.
+     #5  The right side stays empty until a category, a search or a part number
+         gives it something to show. All category tiles stay visible after a
+         category is chosen (before, only the chosen one stayed).
+     #6  FEATURE. Standards with no CatName in sheet 1 get a "No category yet"
+         tile and list entry. It is only there when such standards exist.
+     #7  LAYOUT. Section 1 is up to 1,400 px wide while the tiles are shown.
+     The options, the data sheet and the PDF are unchanged.
+     Requested by user (2026-12-31). -->
 <!-- V_D24 changelog — a locked box says what to choose first:
      #1  FEATURE. A dropdown that waits for another one used to show
          "-- Select Material --" while it was locked. It now shows
@@ -1716,6 +1734,40 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 .sbs-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));
   gap:14px;align-items:start;}
 .sbs-card-grid:empty{display:none;}
+/* ── V_D25: Step 1 | Step 2 side by side ── */
+.s1-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch;}
+.s1-pane{border:2px solid var(--gray-200);border-radius:10px;padding:14px;min-width:0;
+  display:flex;flex-direction:column;scroll-margin-top:90px;}
+.s1-pane .sbs-card-head{font-weight:500;color:var(--gray-600);line-height:1.25;min-height:50px;
+  display:flex;flex-wrap:wrap;align-items:center;margin:0 0 8px;}
+.s1-pane.active{border-color:var(--orange);}
+.s1-pane.active .sbs-card-head{font-size:19.5px;font-weight:700;color:var(--navy);}
+.s1-pane .sbs-card-grid.sbs-scroll{max-height:clamp(430px,calc(100vh - 250px),780px);}
+.s1-find{width:100%;font-size:14px;padding:9px 12px;border:1px solid var(--gray-300);
+  border-radius:8px;margin-bottom:10px;}
+.s1-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:180px;color:var(--gray-500);font-size:15px;}
+.s1-empty[hidden]{display:none;}
+.s1-pane #stdCardGrid{grid-template-columns:minmax(0,1fr);gap:12px;}
+.s1-std-row{display:grid;grid-template-columns:176px minmax(0,1fr);gap:16px;align-items:center;
+  border-bottom:1px solid var(--gray-200);padding-bottom:12px;}
+.s1-std-row:last-child{border-bottom:none;padding-bottom:0;}
+.s1-std-row .sbs-card-img{height:112px;}
+.s1-std-text{font-size:14px;line-height:1.5;color:var(--gray-700);}
+@media(min-width:1213px){
+  #sec1.s1-wide{position:relative;left:50%;width:min(1400px,calc(100vw - 72px));
+    margin-left:calc(min(1400px,calc(100vw - 72px)) / -2);}
+}
+@media(max-width:860px){
+  .s1-split{grid-template-columns:minmax(0,1fr);}
+  .s1-pane .sbs-card-head{min-height:0;}
+  .s1-pane .sbs-card-grid.sbs-scroll{max-height:470px;}
+}
+@media(max-width:480px){
+  .s1-pane{padding:10px;}
+  .s1-pane #catCardGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .s1-std-row{grid-template-columns:minmax(0,1fr);gap:8px;}
+}
 /* vC04: Step-1 mode toggle + part-# lookup */
 .step1-mode{display:inline-flex;gap:0;margin-bottom:12px;border:1px solid var(--gray-300,#cbd5e1);border-radius:8px;overflow:hidden;}
 .step1-mode-btn{background:#fff;border:none;padding:8px 16px;font-size:13px;font-weight:600;color:var(--gray-500,#64748b);cursor:pointer;}
@@ -1908,7 +1960,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
           <div class="filter-block-cap">Narrow the list (optional)</div>
           <div class="filter-row">
             <div class="filter-group">
-              <label>Type of Part <button class="tip-btn" tabindex="0">i<span class="tip">Select the fastener category by pull down or by image below to filter the available standards.</span></button></label>
+              <label>Type of Part <button class="tip-btn" tabindex="0">i<span class="tip">Select the fastener category by pull down or by picture below to filter the available standards.</span></button></label>
               <select id="typeOfPart" onchange="onTypeChange()">
                 <option value="">-- Select Part Type --</option>
               </select>
@@ -1967,11 +2019,20 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
       </div>
 
       <div class="sbs-card-section">
-        <div class="sbs-card-head">Step 1 &mdash; Filter Category / Type of Part <span class="sbs-card-count" id="catCount"></span></div>
-        <div class="sbs-card-grid sbs-scroll" id="catCardGrid"></div>
-        <div class="sbs-card-divider"></div>
-        <div class="sbs-card-head">Step 2 &mdash; Select Standard to Build TDS <span class="sbs-card-count" id="stdCount"></span></div>
-        <div class="sbs-card-grid sbs-scroll" id="stdCardGrid"></div>
+        <div class="s1-split">   <!-- V_D25: side by side -->
+          <div class="s1-pane active" id="s1PaneCat">
+            <div class="sbs-card-head">Step 1 &mdash; Filter Category / Type of Part <span class="sbs-card-count" id="catCount"></span></div>
+            <input type="text" class="s1-find" id="catFind" placeholder="Find a category" aria-label="Find a category"
+              autocomplete="off" oninput="syncStep1Cards()">
+            <div class="s1-empty" id="catEmpty" hidden></div>
+            <div class="sbs-card-grid sbs-scroll" id="catCardGrid"></div>
+          </div>
+          <div class="s1-pane" id="s1PaneStd">
+            <div class="sbs-card-head">Step 2 &mdash; Select Standard to Build TDS <span class="sbs-card-count" id="stdCount"></span></div>
+            <div class="s1-empty" id="stdEmpty">Choose a category on the left.</div>
+            <div class="sbs-card-grid sbs-scroll" id="stdCardGrid"></div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="sec1-actions" id="sec1Actions">
@@ -2429,7 +2490,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 // ════════════════════════════════════════════════════════════════
 //  LIVE VERSION — keep in sync with the header comment at each build
 // ════════════════════════════════════════════════════════════════
-const LIVE_VERSION = '1.29.0';
+const LIVE_VERSION = '1.30.0';
 
 document.title = `SBS Fastener TDS Generator — Live Version ${LIVE_VERSION}`;
 (function stampLiveVersion() {
@@ -3500,6 +3561,10 @@ function getAllCatNames() {
   return [...cats].filter(Boolean).sort();
 }
 
+// V_D25: list entry and tile for standards that have no CatName in sheet 1.
+const NO_CAT = 'No category yet';
+function stdCatLabel(sm) { return sm.catName || NO_CAT; }
+
 // V_D22: Step-1 approval filter ("Status of TDS").
 function approvedOnly() {
   const el = document.getElementById('tdsStatus');
@@ -3550,7 +3615,7 @@ function ensureStatusShows(sms) {
 function getStandardsForCat(catName, uom, allStatuses) {
   return Object.values(STANDARD_MAP).filter(sm => {
     if (!allStatuses && !statusAllows(sm)) return false;   // V_D22
-    if (catName && sm.catName !== catName) return false;
+    if (catName && stdCatLabel(sm) !== catName) return false;   // V_D25
     if (uom && sm.uom !== uom && sm.uom !== 'Both') return false;
     return true;
   });
@@ -3578,6 +3643,11 @@ function rebuildUI() {
   syncCmpStandards('B');
 }
 
+// V_D25: last entry of the Step-1 list, only when one of these standards needs it
+function addNoCatOption(sel, stds) {
+  if (stds.some(sm => !sm.catName)) sel.appendChild(new Option(NO_CAT, NO_CAT));
+}
+
 function populateTypeDropdowns() {
   const allCats = getAllCatNames();
   ['typeOfPart','cmpTypeA','cmpTypeB'].forEach(id => {
@@ -3593,7 +3663,8 @@ function populateTypeDropdowns() {
       o.value = o.textContent = c;
       sel.appendChild(o);
     });
-    if (cur && cats.includes(cur)) sel.value = cur;
+    if (id === 'typeOfPart') addNoCatOption(sel, Object.values(STANDARD_MAP).filter(statusAllows));
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   });
 }
 
@@ -4390,7 +4461,7 @@ function lookupPartNumber() {
   sbsPartStash = results;
   sbsBrowseExpanded = true;
   populateStandardDropdown('standard', Object.values(STANDARD_MAP), '');
-  if (status) { status.className = 'sbs-partno-status warn'; status.textContent = 'This part # matches ' + results.length + ' standards — choose one from the cards below.'; }
+  if (status) { status.className = 'sbs-partno-status warn'; status.textContent = 'This part # matches ' + results.length + ' standards — choose one under Step 2 below.'; }
   syncStep1Cards();
 }
 
@@ -6809,13 +6880,14 @@ function doSearch(q) {
     o.value = o.textContent = c;
     typeSel.appendChild(o);
   });
+  addNoCatOption(typeSel, matchedStds);   // V_D25
 
   // Populate standards
   const filtered = uom ? matchedStds.filter(s => s.uom === uom || s.uom === 'Both') : matchedStds;
   populateStandardDropdown('standard', filtered, '');
   if (filtered.length === 1) {
     stdSel.value = filtered[0].name;
-    if (matchedCats.length) typeSel.value = filtered[0].catName;
+    typeSel.value = stdCatLabel(filtered[0]);   // V_D25
   }
   onStandardChange();
 }
@@ -6897,7 +6969,7 @@ function buildStep1Card(imgUrl, label, checked, kind, tipText) {
 function zoomStep1Card(card, ev) {
   if (card.classList.contains('zoomed')) { card.classList.remove('zoomed'); return; }
   document.querySelectorAll('.sbs-card.zoomed').forEach(function (c) { c.classList.remove('zoomed'); });
-  const grid = card.parentElement;
+  const grid = card.closest('.sbs-card-grid');   // V_D25: a standard tile sits inside a row
   if (grid) {
     const gr = grid.getBoundingClientRect();
     const cr = card.getBoundingClientRect();
@@ -6936,16 +7008,23 @@ function renderCategoryGrid(grid, cats, selCat) {
       // syncStep1Cards() (via onTypeChange→onStandardChange) re-renders and re-checks.
       document.getElementById('typeOfPart').value = this.checked ? cat : '';
       onTypeChange();
+      if (this.checked) showStdPaneIfStacked();   // V_D25
     });
     grid.appendChild(card);
   });
+}
+
+// V_D25: on a narrow window Step 2 sits under Step 1, so bring it into view.
+function showStdPaneIfStacked() {
+  const a = document.getElementById('s1PaneCat'), b = document.getElementById('s1PaneStd');
+  if (a && b && b.offsetParent && b.offsetTop > a.offsetTop + 10) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderStandardGrid(grid, stds, selStd) {
   grid.innerHTML = '';
   stds.forEach(function (sm) {
     const url = resolveImgUrl(sm.standardCardImg);
-    const card = buildStep1Card(url, sm.name, (sm.name === selStd), 'standard', sm.standardDesc);
+    const card = buildStep1Card(url, sm.name, (sm.name === selStd), 'standard');   // V_D25: text is beside the tile
     card.classList.add(sm.approved ? 'std-approved' : 'std-unapproved');   // V_D22
     card._checkbox.addEventListener('change', function () {
       // Check commits, uncheck wipes. onStandardChange() now handles auto-selecting
@@ -6953,7 +7032,15 @@ function renderStandardGrid(grid, stds, selStd) {
       document.getElementById('standard').value = this.checked ? sm.name : '';
       onStandardChange();
     });
-    grid.appendChild(card);
+    // V_D25: picture tile on the left, comparison text on the right
+    const row = document.createElement('div');
+    row.className = 's1-std-row';
+    const txt = document.createElement('div');
+    txt.className = 's1-std-text';
+    txt.textContent = sm.standardDesc || '';
+    row.appendChild(card);
+    row.appendChild(txt);
+    grid.appendChild(row);
   });
 }
 
@@ -6980,21 +7067,52 @@ function syncStep1Cards() {
   if (uom) base = base.filter(function (sm) { return sm.uom === uom || sm.uom === 'Both'; });
 
   const allCats = [...new Set(base.map(function (s) { return s.catName; }).filter(Boolean))].sort();
-  // vB13: once a category is chosen (dropdown or checkbox), collapse the grid to just
-  // that one card; unchecking it (or clearing the dropdown/Refresh) restores the rest.
-  const shownCats = (selCat && allCats.includes(selCat)) ? [selCat] : allCats;
-  renderCategoryGrid(catGrid, shownCats, selCat);
+  if (base.some(function (s) { return !s.catName; })) allCats.push(NO_CAT);   // V_D25
+  // V_D25: every category stays visible beside the standards. "Find a category" narrows
+  // the tiles only; the chosen category always stays, so it can be unticked.
+  const find = (document.getElementById('catFind').value || '').trim().toLowerCase();
+  const shownCats = allCats.filter(function (c) { return c === selCat || c.toLowerCase().includes(find); });
+  if (selCat && !shownCats.includes(selCat)) shownCats.unshift(selCat);
+  // Redraw the tiles only when the list changed. Otherwise just move the tick, so the
+  // pictures do not reload and the panel keeps its place.
+  const key = JSON.stringify(shownCats.map(function (c) { return [c, catalogImgFor(c), categoryDescFor(c)]; }));
+  if (catGrid._key !== key) {
+    renderCategoryGrid(catGrid, shownCats, selCat);
+    catGrid._key = key;
+  } else {
+    [...catGrid.children].forEach(function (card, i) {
+      card._checkbox.checked = shownCats[i] === selCat;
+      card.classList.toggle('sel', shownCats[i] === selCat);
+      card.classList.remove('zoomed');
+    });
+  }
+  const selCard = catGrid.querySelector('.sbs-card.sel');
+  if (selCard) {   // e.g. chosen from the list: bring its tile into view inside the panel
+    const g = catGrid.getBoundingClientRect(), c = selCard.getBoundingClientRect();
+    if (c.top < g.top || c.bottom > g.bottom) catGrid.scrollTop += c.top - g.top - 10;
+  }
+  const catEmpty = document.getElementById('catEmpty');
+  catEmpty.hidden = shownCats.length > 0;
+  catEmpty.textContent = find ? 'No category matches "' + find + '".' : 'No category matches these filters.';
 
-  let stds = selCat ? base.filter(function (s) { return s.catName === selCat; }) : base;
+  // V_D25: with nothing chosen, searched or looked up there is nothing to compare yet
+  const showStds = !!(selCat || selStd || q.length || sbsPartCandidates);
+  let stds = !showStds ? [] : selCat ? base.filter(function (s) { return stdCatLabel(s) === selCat; }) : base;
   if (sbsPartCandidates) stds = stds.filter(function (s) { return sbsPartCandidates.has(s.name); });   // vC04: part-# multi-match filter
   stds = stds.slice().sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); });
   renderStandardGrid(stdGrid, stds, selStd);
+  stdGrid.scrollTop = 0;
+  const stdEmpty = document.getElementById('stdEmpty');
+  stdEmpty.hidden = stds.length > 0;
+  stdEmpty.textContent = showStds ? 'No standard matches these filters.' : 'Choose a category on the left.';
+  document.getElementById('s1PaneCat').classList.toggle('active', !showStds);
+  document.getElementById('s1PaneStd').classList.toggle('active', showStds);
 
   // vB15: live counts on the step headers
   const catCount = document.getElementById('catCount');
   const stdCount = document.getElementById('stdCount');
-  if (catCount) catCount.textContent = '(' + allCats.length + (allCats.length === 1 ? ' category)' : ' categories)');
-  if (stdCount) stdCount.textContent = '(' + stds.length + (stds.length === 1 ? ' standard)' : ' standards)');
+  if (catCount) catCount.textContent = '(' + shownCats.length + (shownCats.length === 1 ? ' category)' : ' categories)');
+  if (stdCount) stdCount.textContent = !showStds ? '' : '(' + stds.length + (stds.length === 1 ? ' standard)' : ' standards)');
 
   // vB15: selected-standard bar + browse collapse/expand
   const bar     = document.getElementById('sbsSelectedBar');
@@ -7034,6 +7152,7 @@ function syncStep1Cards() {
     }
   }
   if (section) section.style.display = (locked && !sbsBrowseExpanded) ? 'none' : '';
+  document.getElementById('sec1').classList.toggle('s1-wide', !(locked && !sbsBrowseExpanded));   // V_D25
   if (!locked) sbsBrowseExpanded = false;
 
   // Scroll to the built sheet once (only on the transition into the locked+collapsed state)
@@ -7051,6 +7170,7 @@ function sbsChangeSelection() { sbsBrowseExpanded = true; syncStep1Cards(); }
 // vB15: "Clear" drops the standard (wipes the TDS) and returns to a clean browse —
 // it also releases the category that the standard auto-selected via the mirror.
 function sbsClearSelection() {
+  document.getElementById('catFind').value = '';   // V_D25
   document.getElementById('typeOfPart').value = '';
   document.getElementById('standard').value = '';
   const uom = document.getElementById('uomFilter').value;
@@ -7069,6 +7189,7 @@ function refreshFilters() {
   document.getElementById('searchClearBtn').classList.remove('visible');
   document.getElementById('uomFilter').value = '';
   document.getElementById('typeOfPart').value = '';
+  document.getElementById('catFind').value = '';   // V_D25
   populateTypeDropdowns();
   const stds = getStandardsForCat('', '');
   populateStandardDropdown('standard', stds, keepStd);  // restores keepStd if still present
