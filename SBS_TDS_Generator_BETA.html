@@ -1,5 +1,16 @@
 <!DOCTYPE html>
-<!-- SBS TDS Generator — Google Sheet Live Version 1.28.0 (V_D23) | Specialty Bolt & Screw, Inc. -->
+<!-- SBS TDS Generator — Google Sheet Live Version 1.29.0 (V_D24) | Specialty Bolt & Screw, Inc. -->
+<!-- V_D24 changelog — a locked box says what to choose first:
+     #1  FEATURE. A dropdown that waits for another one used to show
+         "-- Select Material --" while it was locked. It now shows
+         "-- Choose Gasket Type first --". When it waits for more than one
+         choice, it names the first one still missing. Once the choice is
+         made, the box shows "-- Select Material --" again.
+         New helper waitLabel(). Used in Step 2 and in the Compare tab.
+     #2  STYLE. Text in a locked dropdown is darker so the hint can be read.
+         The grey background still shows that the box is locked.
+     The options, the data sheet and the PDF are unchanged.
+     Requested by user (2026-12-31, DIN 7603 review). -->
 <!-- V_D23 changelog — "i" pop-up on the picture tiles:
      #1  FEATURE. Each category tile and standard tile has an "i" icon at its
          top left. Hover (or tap, or Tab key) shows a short paragraph about
@@ -1390,7 +1401,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
   background-repeat:no-repeat;background-position:right 11px center;}
 .field-group input[type=text]{background-image:none;padding-right:11px;}
 .field-group select:focus,.field-group input[type=text]:focus{outline:none;border-color:var(--orange);}
-.field-group select:disabled{background-color:var(--gray-50);color:var(--gray-400);cursor:not-allowed;}
+.field-group select:disabled{background-color:var(--gray-50);color:var(--gray-600);opacity:1;cursor:not-allowed;}   /* V_D24: readable hint */
 /* "Other - User Specified" inline text box */
 .other-input-wrap{display:none;margin-top:6px;position:relative;}
 .other-input-wrap.visible{display:block;}
@@ -2418,7 +2429,7 @@ body{font-family:'Inter',sans-serif;background:var(--gray-100);color:var(--gray-
 // ════════════════════════════════════════════════════════════════
 //  LIVE VERSION — keep in sync with the header comment at each build
 // ════════════════════════════════════════════════════════════════
-const LIVE_VERSION = '1.28.0';
+const LIVE_VERSION = '1.29.0';
 
 document.title = `SBS Fastener TDS Generator — Live Version ${LIVE_VERSION}`;
 (function stampLiveVersion() {
@@ -4544,6 +4555,18 @@ function updateActionButtons(sm) {
 // ════════════════════════════════════════════════════════════════
 //  SECTION 2 — DYNAMIC FIELD BUILDER
 // ════════════════════════════════════════════════════════════════
+// V_D24: placeholder for a dropdown that is locked until another one is chosen.
+// Names the first controlling field that has no value yet. valueOf(key) returns the
+// current value of a field; leave it out when nothing has been chosen.
+function waitLabel(f, fields, valueOf) {
+  const keys = (f.depOn || '').split(',').map(s => s.trim().replace(/ /g, '_')).filter(Boolean);
+  const parents = keys.map(k => fields.find(x => x.fieldKey === k)).filter(Boolean);
+  const next = parents.find(p => !(valueOf && valueOf(p.fieldKey)));
+  if (!next) return `-- Select ${f.label} --`;
+  const name = next.label.replace(/\s*\([^()]*\)\s*$/, '');   // "Finish Color (Optional)" → "Finish Color"
+  return `-- Choose ${name} first --`;
+}
+
 function buildSection2(sm) {
   const body = document.getElementById('sec2Body');
   if (!sm) {
@@ -4588,7 +4611,7 @@ function buildSection2(sm) {
     } else {
       h += `<select id="f_${f.fieldKey}" ${f.depOn ? 'disabled' : ''}
         onchange="handleOtherSelect(this, 'fother_${f.fieldKey}')">
-        <option value="">-- Select ${f.label} --</option>`;
+        <option value="">${f.depOn ? waitLabel(f, fields) : `-- Select ${f.label} --`}</option>`;
       if (!f.depOn && f.opts) h += buildOptionsHtml(f.opts);
       h += `<option value="__OTHER__">Other — User Specified</option></select>`;
       h += `<div class="other-input-wrap" id="fother_${f.fieldKey}">
@@ -4652,6 +4675,7 @@ function buildSection2(sm) {
 
       // Any parent not yet selected → wait
       if (pvs.some(v => !v)) {
+        childEl.options[0].textContent = waitLabel(f, fields, k => (document.getElementById('f_' + k) || {}).value);   // V_D24
         childEl.disabled = true;
         return;
       }
@@ -7076,7 +7100,7 @@ function syncCmpFields(side) {
     html += `<div class="field-group cmp-field-group" data-field-key="${f.fieldKey}" style="min-width:0;">
       <label style="font-size:10px;">${f.label} ${tipBtn(tip)}</label>
       <select id="cmp${side}_f_${f.fieldKey}" ${f.depOn?'disabled':''} style="font-size:12px;">
-        <option value="">-- Select --</option>`;
+        <option value="">${f.depOn ? waitLabel(f, fields) : '-- Select --'}</option>`;
     if (!f.depOn && f.opts) html += buildOptionsHtml(f.opts);
     html += '</select></div>';
   });
@@ -7105,7 +7129,7 @@ function syncCmpFields(side) {
     function handleCmpCascadeInner() {
       const pvs = parentEls.map(el => el.value);
       if (pvs.some(v => !v)) {
-        childEl.innerHTML = `<option value="">-- Select ${f.label} --</option>`;
+        childEl.innerHTML = `<option value="">${waitLabel(f, fields, k => (document.getElementById(`cmp${side}_f_${k}`) || {}).value)}</option>`;   // V_D24
         childEl.disabled = true;
         return;
       }
